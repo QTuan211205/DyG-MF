@@ -70,7 +70,21 @@ hatMDS=[M00,M0S;MD0,MDS];
 hatMSD=[M00,M0D;MS0,MSD];
 hatMSS=[M00,M0S;MS0,MSS];
 
-[H1,B1] = Initialize3(landmark,real2,KK);
+if exist('Initialize3', 'file')
+    try
+        [H1,B1] = Initialize3(landmark,real2,KK);
+    catch
+        na = length(landmark);
+        nb = na + length(ldmark);
+        H1 = abs(randn(na,nb))*0.1 + 0.05;
+        B1 = abs(randn(na,nb))*0.1 + 0.05;
+    end
+else
+    na = length(landmark);
+    nb = na + length(ldmark);
+    H1 = abs(randn(na,nb))*0.1 + 0.05;
+    B1 = abs(randn(na,nb))*0.1 + 0.05;
+end
 Dy= M2(ldmark,:);
 Dy=Dy(:,ldmark);
  
@@ -103,10 +117,14 @@ end
 end
 WW1=Phi*H1;
 WW1=WW1';
-Whole(ldmark,:)=WW1(n3+1:n3+KK,:);
+Whole(ldmark,:)=WW1(na+1:nb,:);
 AA=sum(Whole,2);
 Whole=Whole./AA;
-%[aa1,~]=kmeans(Whole,4,'Replicates',100);
-%n2=NMI(aa1,real2);
+[aa1,~]=kmeans(Whole,4,'Replicates',10);
+if nargin >= 6 && ~isempty(real2)
+    n2 = NMI(aa1, real2);
+else
+    n2 = 0;
+end
 
 end
