@@ -130,5 +130,5 @@ The software is distributed under 3-Clause BSD License (https://opensource.org/l
 
 ## Acknowledgements
 
-We are very grateful to all the reviewers for taking the time to help us review the paper！
+We are very grateful to all the reviewers for taking the time to help us review the paper!!
 
