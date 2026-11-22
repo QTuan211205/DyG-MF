@@ -1,0 +1,96 @@
+# prop_name, value
+name,flickr_growth
+description,"A network of declared friendships among Frickr users. Nodes represent Frickr users and a directed edge (i,j) represents a directed declaration of friendship from i to j. Edges are timestamped."
+citation,"['A. Mislove et al., \"Growth of the flickr social network.\" Proc. 1st Workshop on Online Social Networks (2008)., http://dl.acm.org/citation.cfm?id=1397742']"
+url,http://konect.cc/networks/flickr-growth
+tags,"['Social', 'Online', 'Unweighted', 'Timestamps']"
+konect_meta,"category: Social
+code: FL
+name: Flickr
+description: User–user friendship
+url: http://socialnetworks.mpi-sws.org/data-wosn2008.html
+cite: b494
+extr: wosn
+long-description: This is the social network of Flickr users and their friendship connections.
+entity-names: user
+relationship-names: friendship 
+timeiso:  2008
+"
+konect_readme,"Flickr network, part of the Koblenz Network Collection
+===========================================================================
+
+This directory contains the TSV and related files of the flickr-growth network: This is the social network of Flickr users and their friendship connections.
+
+
+More information about the network is provided here: 
+http://konect.cc/networks/flickr-growth
+
+Files: 
+    meta.flickr-growth -- Metadata about the network 
+    out.flickr-growth -- The adjacency matrix of the network in whitespace-separated values format, with one edge per line
+      The meaning of the columns in out.flickr-growth are: 
+        First column: ID of from node 
+        Second column: ID of to node
+        Third column (if present): weight or multiplicity of edge
+        Fourth column (if present):  timestamp of edges Unix time
+        Fourth column: timestamp of the edge
+
+
+Use the following References for citation:
+
+@MISC{konect:2017:flickr-growth,
+    title = {Flickr network dataset -- {KONECT}},
+    month = oct,
+    year = {2017},
+    url = {http://konect.cc/networks/flickr-growth}
+}
+
+@inproceedings{b494,
+	title = {Growth of the {Flickr} Social Network},
+	author = {Alan Mislove and Hema Swetha Koppula and Krishna
+                  P. Gummadi and Peter Druschel and Bobby
+                  Bhattacharjee},
+	booktitle = {Proc. Workshop on Online Soc. Netw.},
+	year = {2008},
+	pages = {25--30},
+}
+
+@inproceedings{b494,
+
+@inproceedings{b494,
+	title = {Growth of the {Flickr} Social Network},
+	author = {Alan Mislove and Hema Swetha Koppula and Krishna
+                  P. Gummadi and Peter Druschel and Bobby
+                  Bhattacharjee},
+	booktitle = {Proc. Workshop on Online Soc. Netw.},
+	year = {2008},
+	pages = {25--30},
+}
+
+
+@inproceedings{konect,
+	title = {{KONECT} -- {The} {Koblenz} {Network} {Collection}},
+	author = {Jérôme Kunegis},
+	year = {2013},
+	booktitle = {Proc. Int. Conf. on World Wide Web Companion},
+	pages = {1343--1350},
+	url = {http://dl.acm.org/citation.cfm?id=2488173},
+	url_presentation = {https://www.slideshare.net/kunegis/presentationwow},
+	url_web = {http://konect.cc/},
+	url_citations = {https://scholar.google.com/scholar?cites=7174338004474749050},
+}
+
+@inproceedings{konect,
+	title = {{KONECT} -- {The} {Koblenz} {Network} {Collection}},
+	author = {Jérôme Kunegis},
+	year = {2013},
+	booktitle = {Proc. Int. Conf. on World Wide Web Companion},
+	pages = {1343--1350},
+	url = {http://dl.acm.org/citation.cfm?id=2488173},
+	url_presentation = {https://www.slideshare.net/kunegis/presentationwow},
+	url_web = {http://konect.cc/},
+	url_citations = {https://scholar.google.com/scholar?cites=7174338004474749050},
+}
+
+
+"

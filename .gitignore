@@ -1,0 +1,11 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Large Datasets (> 100MB exceeds GitHub limit)
+Datasets/edges.csv
+Datasets/nodes.csv
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
