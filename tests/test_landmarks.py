@@ -59,3 +59,10 @@ def test_past_window_never_reads_future():
     parts = [select_landmarks(compute_ppmi(A), None, 4, 64)[1] for A in graphs]
     broken = graphs[:2] + [np.full_like(graphs[2], np.nan)]
     assert np.array_equal(dynamic_scores(graphs, parts, 1, window=(-1, 0)), dynamic_scores(broken, parts[:2], 1, window=(-1, 0)))
+
+
+def test_normalized_score_gives_both_terms_the_same_mean():
+    graphs, _ = generate_syn_fix(100, T=3)
+    parts = [select_landmarks(compute_ppmi(A), None, 4, 64)[1] for A in graphs]
+    assert np.isclose(dynamic_scores(graphs, parts, 1, normalize=True).mean(), 2)
+    assert np.isclose(dynamic_scores(graphs, parts, 1, structure=False, normalize=True).mean(), 1)

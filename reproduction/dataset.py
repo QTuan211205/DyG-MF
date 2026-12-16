@@ -1,5 +1,9 @@
 """Sinh do thi dong SYN-FIX va SYN-VAR theo Appendix C cua paper."""
+from functools import lru_cache
+from pathlib import Path
+
 import numpy as np
+import pandas as pd
 
 # (bac trong cum, bac ngoai cum) mong doi. Paper khong ghi bac nen day la lua chon cua nhom.
 NEWMAN_DEGREE = (13.0, 3.0)
@@ -80,6 +84,25 @@ def generate_syn_var(seed, n=256, level="newman", edges="regen"):
         truth.append(labels.copy())
     graphs = _apply_edges(graphs, truth, edges)  # truoc khi dao nguoc, de snapshot 6-10 van la ban sao cua 5-1
     return graphs + [g.copy() for g in graphs[::-1]], truth + [y.copy() for y in truth[::-1]]
+
+
+@lru_cache(maxsize=1)
+def load_birthdeath(folder=Path(__file__).resolve().parents[1] / "Datasets"):
+    """
+    Tap con Birth-Death do prepare_birthdeath.py cua Tuan trich ra: 2394 nut, 10 snapshot, canh co san trong du lieu.
+    Nhan -1: nut khong ton tai hoac khong thuoc cong dong duoc chon o thoi diem do (bo qua khi cham diem).
+    """
+    edges = pd.read_csv(Path(folder) / "birthdeath_sample_edges.csv")
+    labels = pd.read_csv(Path(folder) / "birthdeath_sample_labels.csv").sort_values("node")
+    graphs, truth = [], []
+    for t, column in enumerate(c for c in labels.columns if c.startswith("t")):
+        e = edges[edges["t"] == t]
+        A = np.zeros((len(labels), len(labels)))
+        A[e["u"], e["v"]] = A[e["v"], e["u"]] = 1.0
+        np.fill_diagonal(A, 0.0)
+        graphs.append(A)
+        truth.append(labels[column].to_numpy(dtype=int))
+    return graphs, truth
 
 
 def internal_external_degree(A, labels):

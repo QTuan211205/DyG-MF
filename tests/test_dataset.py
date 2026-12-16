@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from sklearn.metrics import normalized_mutual_info_score as nmi
 
-from reproduction.dataset import generate_syn_fix, generate_syn_var, internal_external_degree, keep_static_edges
+from reproduction.dataset import generate_syn_fix, generate_syn_var, internal_external_degree, keep_static_edges, load_birthdeath
 from reproduction.models import spectral_clustering
 
 
@@ -91,3 +91,11 @@ def test_moves_two():
 def test_unknown_edges_is_rejected():
     with pytest.raises(ValueError):
         generate_syn_fix(0, edges="x")
+
+
+def test_birthdeath_sample():
+    graphs, truth = load_birthdeath()
+    assert len(graphs) == len(truth) == 10 and graphs[0].shape == (2394, 2394)
+    for A, y in zip(graphs, truth):
+        assert np.array_equal(A, A.T) and not A.diagonal().any()
+        assert len(np.unique(y[y >= 0])) == 7 and (A.sum(axis=1)[y >= 0] > 0).all()

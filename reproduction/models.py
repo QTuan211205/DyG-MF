@@ -37,6 +37,14 @@ def compute_ppmi(A, window_size=2, b=1.0):
     return M
 
 
+def on_connected(cluster, A, k):
+    """Phan cum cac nut co canh bang cluster(A, k); nut khong co canh nhan -1."""
+    nodes = np.where(A.sum(axis=1) > 0)[0]
+    labels = np.full(len(A), -1)
+    labels[nodes] = cluster(A[np.ix_(nodes, nodes)], k)
+    return labels
+
+
 class StandardMF:
     """MF thuong: NMF doi xung tren toan bo PPMI cua tung snapshot roi K-means, khong dung thong tin thoi gian."""
 
@@ -45,15 +53,19 @@ class StandardMF:
 
     def fit_predict(self, graphs, ks):
         rng = np.random.default_rng(self.seed)
-        out = {"labels": [], "times": []}
-        for A, k in zip(graphs, ks):
-            start = time.perf_counter()
+
+        def cluster(A, k):
             M = compute_ppmi(A)
             H = rng.uniform(0.1, 1.0, (len(A), k))
             for _ in range(self.max_iter):
                 H *= (M @ H) / (H @ (H.T @ H) + 1e-10)
             H /= np.maximum(H.sum(axis=1, keepdims=True), 1e-10)
-            out["labels"].append(KMeans(n_clusters=k, random_state=self.seed, n_init=10).fit_predict(H))
+            return KMeans(n_clusters=k, random_state=self.seed, n_init=10).fit_predict(H)
+
+        out = {"labels": [], "times": []}
+        for A, k in zip(graphs, ks):
+            start = time.perf_counter()
+            out["labels"].append(on_connected(cluster, A, k))
             out["times"].append(time.perf_counter() - start)
         return out
 

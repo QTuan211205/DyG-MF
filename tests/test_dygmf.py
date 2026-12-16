@@ -135,3 +135,37 @@ def test_prev_seu_equals_explicit_options():
     a = DyGMF(variant="prev_seu", seed=0).fit_predict(graphs, [4] * 4)["labels"]
     b = DyGMF(seu_window=(-1, 0), seu_structure=False, seed=0).fit_predict(graphs, [4] * 4)["labels"]
     assert all(np.array_equal(x, y) for x, y in zip(a, b))
+
+
+def test_top_singular_matches_svd_on_large_matrices():
+    for shape in ((70, 90), (90, 70)):
+        B = np.random.default_rng(4).random(shape)
+        U, s, Vt = np.linalg.svd(B, full_matrices=False)
+        X, Y = dygmf._top_singular(B, 3)
+        assert np.allclose(np.abs((X * U[:, :3]).sum(0)), 1) and np.allclose(np.abs((Y * Vt[:3]).sum(1)), 1)
+
+
+def test_subset_br_changes_result_and_is_off_for_landmarks():
+    graphs, _ = generate_syn_fix(100, T=1)
+    run = lambda **kw: DyGMF(seed=0, beta=100.0, **kw).fit_predict(graphs, [4])
+    subset, full, none = run(), run(br="full"), run(variant="no_br")
+    marks = subset["landmarks"][0]
+    others = np.setdiff1d(np.arange(128), marks)
+    assert np.allclose(subset["C"][0][marks], none["C"][0][marks]) and not np.allclose(full["C"][0][marks], none["C"][0][marks])
+    assert not np.allclose(subset["C"][0][others], none["C"][0][others])
+
+
+def test_nodes_without_edges_are_skipped():
+    graphs, _ = generate_syn_fix(100, T=3)
+    graphs = [A.copy() for A in graphs]
+    gone = np.arange(28)
+    for A in graphs[1:]:
+        A[gone], A[:, gone] = 0, 0
+    for variant in ("full", "no_seu", "random_seu", "prev_seu", "norm_seu", "no_tsmf"):
+        out = DyGMF(variant=variant, seed=0).fit_predict(graphs, [4] * 3)
+        for t in (1, 2):
+            assert (out["labels"][t][gone] == -1).all() and (out["labels"][t][28:] >= 0).all()
+            assert not np.isin(gone, out["dynamic"][t]).any() and not np.isin(gone, out["landmarks"][t]).any()
+            assert np.array_equal(out["C"][t][gone], out["C"][0][gone])
+            if variant == "full":
+                assert len(out["dynamic"][t]) == 16 and len(out["landmarks"][t]) == 50

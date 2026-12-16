@@ -37,7 +37,7 @@ WINDOWS = {SYMMETRIC: (-1, 0, 1), PAST: (-1, 0)}
 
 def load_config():
     """Cau hinh da khoa luc kiem chung; khong doc results/config.json de ket qua chay lai khong doi theo cau hinh moi."""
-    return {"r": 32, "beta": 100.0, "alpha": 10.0}
+    return {"r": 32, "beta": 100.0, "alpha": 10.0, "br": "full"}
 
 
 def needed(truth, t):

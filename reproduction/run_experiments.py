@@ -12,43 +12,71 @@ from pathlib import Path
 
 os.environ.setdefault("LOKY_MAX_CPU_COUNT", "8")
 for _name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
-    os.environ.setdefault(_name, "8")
+    os.environ.setdefault(_name, "1")
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import numpy as np
 import pandas as pd
 
-from reproduction.dataset import generate_syn_fix, generate_syn_var
+from reproduction.dataset import generate_syn_fix, generate_syn_var, load_birthdeath
 from reproduction.dygmf import DyGMF
 from reproduction.metrics import evaluate_clustering
-from reproduction.models import StandardMF, spectral_clustering
+from reproduction.models import StandardMF, on_connected, spectral_clustering
 from reproduction.report import write_report
 
 RESULTS = ROOT / "results"
 VALIDATION_SEEDS = (100, 101, 102)
 TEST_SEEDS = (0, 1, 2, 3, 4)
-DYNAMIC_FRAC = 0.20  # dau tren cua khoang 16-20% trong paper; du cho cho nut doi cum o t va t+1 cua SYN-FIX (H2)
-GRID = {"r": (8, 16, 32), "beta": (0.1, 1.0, 20.0, 100.0), "alpha": (0.1, 1.0, 10.0), "beta_hard": (0.0, 0.1, 1.0, 20.0, 100.0)}
+N_JOBS = min(os.cpu_count() or 1, 6)
+DYNAMIC_FRAC = 0.16  # gia tri paper chon; dau tren cua khoang 16-20% la mot dong rieng trong bao cao
+GRID = {"r": (8, 16, 32), "beta": (0.1, 1.0, 20.0, 100.0), "alpha": (0.1, 1.0, 10.0), "beta_other": (0.0, 0.1, 1.0, 20.0, 100.0)}
 HARD = "SYN-FIX (gen_syn2)"
+HARD_REGEN = "SYN-FIX (gen_syn2, sinh lai canh)"  # dung thiet lap SYN-FIX cua Tuan
+BIRTH = "Birth-Death"
+BIRTH_SUBSETS = 10
 
 DATASETS = {
     "SYN-FIX": lambda s: generate_syn_fix(s, edges="keep"),
     "SYN-VAR": lambda s: generate_syn_var(s, edges="keep"),
+    BIRTH: lambda s: load_birthdeath(),  # du lieu co dinh, seed chi doi khoi tao mo hinh
     HARD: lambda s: generate_syn_fix(s, "gen_syn2", edges="keep"),
     "SYN-FIX (sinh lai canh)": lambda s: generate_syn_fix(s),
     "SYN-VAR (sinh lai canh)": lambda s: generate_syn_var(s),
+    HARD_REGEN: lambda s: generate_syn_fix(s, "gen_syn2"),
+}
+# Ten trong bao cao -> tham so khac voi cau hinh chinh.
+METHODS = {
+    "DyG-MF": {},
+    "DyG-MF (mu=20%)": {"dynamic_frac": 0.20},
+    "w/o TSMF": {"variant": "no_tsmf"},
+    "w/o BR": {"variant": "no_br"},
+    "w/o SEU": {"variant": "no_seu"},
+    "SEU ngau nhien": {"variant": "random_seu"},
+    "Eq. 14 chuan hoa": {"variant": "norm_seu"},
+    "SEU so voi t-1": {"variant": "prev_seu"},
+    "SEU biet truoc dap an": {"variant": "oracle_seu"},
+    "BR tren toan bo C": {"br": "full"},
 }
 
 
 def params_for(config, dataset):
-    """Tham so DyGMF cho mot dataset: muc kho (gen_syn2) dung beta rieng."""
-    params = {k: v for k, v in config.items() if k != "beta_hard"}
-    return {**params, "beta": config["beta_hard"]} if dataset == HARD else params
+    """Tham so DyGMF cho mot dataset: gen_syn2 va Birth-Death dung beta rieng, Birth-Death chia 10 tap con."""
+    params = {k: v for k, v in config.items() if k not in ("beta_hard", "beta_birth")}
+    if dataset in (HARD, HARD_REGEN):
+        return {**params, "beta": config["beta_hard"]}
+    if dataset == BIRTH:
+        return {**params, "beta": config["beta_birth"], "n_subsets": BIRTH_SUBSETS}
+    return params
+
+
+def parallel(function, jobs):
+    from joblib import Parallel, delayed
+    return Parallel(n_jobs=N_JOBS)(delayed(function)(*job) for job in jobs)
 
 
 def cluster_counts(truth):
-    return [len(np.unique(y)) for y in truth]
+    return [len(np.unique(y[y >= 0])) for y in truth]
 
 
 def score_run(labels, truth, times=None, **info):
@@ -59,42 +87,44 @@ def score_run(labels, truth, times=None, **info):
 
 
 def seu_recall(dynamic, truth):
-    """Ti le nut doi cum (ke ca landmark) nam trong tap nut dong, trung binh tren cac buoc co nut doi cum."""
+    """Ti le nut doi cum (ke ca landmark va nut moi co nhan) nam trong tap nut dong, trung binh tren cac buoc co nut doi cum."""
     hits = []
     for t in range(1, len(truth)):
-        moved = np.where(truth[t] != truth[t - 1])[0]
+        moved = np.where((truth[t] != truth[t - 1]) & (truth[t] >= 0))[0]
         if len(moved):
             hits.append(np.isin(moved, dynamic[t]).mean())
     return float(np.mean(hits))
 
 
+def _validation_nmi(dataset, seed, params, snapshots=None):
+    graphs, truth = DATASETS[dataset](seed)
+    graphs, truth = graphs[:snapshots], truth[:snapshots]
+    labels = DyGMF(seed=seed, **params).fit_predict(graphs, cluster_counts(truth))["labels"]
+    return float(np.mean([evaluate_clustering(y, p)["NMI"] for y, p in zip(truth, labels)]))
+
+
+def _grid_search(datasets, grid, snapshots=None):
+    """NMI trung binh tren dataset va seed validation; hoa thi lay cau hinh dung truoc. Tra ve (cau hinh tot nhat, cac dong bang)."""
+    jobs = [(d, s, p, snapshots) for p in grid for d in datasets for s in VALIDATION_SEEDS]
+    scores = np.array(parallel(_validation_nmi, jobs)).reshape(len(grid), -1).mean(axis=1)
+    rows = [{"Dataset": " + ".join(datasets), **p, "Validation_NMI": v} for p, v in zip(grid, scores)]
+    return grid[int(np.argmax(scores))], rows
+
+
 def tune():
-    from joblib import Parallel, delayed
-
-    data = {(name, s): DATASETS[name](s) for name in ("SYN-FIX", "SYN-VAR", HARD) for s in VALIDATION_SEEDS}
-
-    def mean_nmi(variant, params, names=("SYN-FIX", "SYN-VAR")):
-        scores = []
-        for (name, s), (graphs, truth) in data.items():
-            if name not in names:
-                continue
-            labels = DyGMF(variant=variant, seed=s, **params).fit_predict(graphs, cluster_counts(truth))["labels"]
-            scores.append(np.mean([evaluate_clustering(y, p)["NMI"] for y, p in zip(truth, labels)]))
-        return float(np.mean(scores))
-
-    grid = [("full", {"r": r, "beta": b, "dynamic_frac": DYNAMIC_FRAC}) for r in GRID["r"] for b in GRID["beta"]]
-    scores = Parallel(n_jobs=6)(delayed(mean_nmi)(*g) for g in grid)
-    best = grid[int(np.argmax(scores))][1]
-    grid_alpha = [("no_seu", {**best, "alpha": a}) for a in GRID["alpha"]]
-    scores_alpha = Parallel(n_jobs=3)(delayed(mean_nmi)(*g) for g in grid_alpha)
-    config = grid_alpha[int(np.argmax(scores_alpha))][1]
-    # Muc kho: chi chon lai beta, tren ban w/o SEU de loi chon nut khong lan vao; hoa thi lay beta nho hon.
-    grid_hard = [("no_seu", {**config, "beta": b}, (HARD,)) for b in GRID["beta_hard"]]
-    scores_hard = Parallel(n_jobs=5)(delayed(mean_nmi)(*g) for g in grid_hard)
-    config = {**config, "beta_hard": GRID["beta_hard"][int(np.argmax(scores_hard))]}
-
-    rows = [{"Dataset": "SYN-FIX + SYN-VAR", "Variant": v, **p, "Validation_NMI": s} for (v, p), s in zip(grid + grid_alpha, scores + scores_alpha)]
-    rows += [{"Dataset": HARD, "Variant": v, **p, "Validation_NMI": s} for (v, p, _), s in zip(grid_hard, scores_hard)]
+    base = {"dynamic_frac": DYNAMIC_FRAC}
+    main = ("SYN-FIX", "SYN-VAR")
+    best, rows = _grid_search(main, [{"variant": "full", "r": r, "beta": b, **base} for r in GRID["r"] for b in GRID["beta"]])
+    best, more = _grid_search(main, [{**best, "variant": "no_seu", "alpha": a} for a in GRID["alpha"]])
+    rows += more
+    config = {k: v for k, v in best.items() if k != "variant"}
+    # gen_syn2: chi chon lai beta, tren ban w/o SEU de loi chon nut khong lan vao.
+    hard, more = _grid_search((HARD,), [{**config, "variant": "no_seu", "beta": b} for b in GRID["beta_other"]])
+    rows += more
+    # Birth-Death chi co mot do thi: chon beta tren snapshot dau tien nhu Sec. 5.5 cua paper (chua dung den SEU).
+    birth, more = _grid_search((BIRTH,), [{**config, "variant": "full", "n_subsets": BIRTH_SUBSETS, "beta": b} for b in GRID["beta_other"]], 1)
+    rows += more
+    config = {**config, "beta_hard": hard["beta"], "beta_birth": birth["beta"]}
     table = pd.DataFrame(rows)
     table.to_csv(RESULTS / "tuning.csv", index=False)
     (RESULTS / "config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
@@ -102,37 +132,34 @@ def tune():
     print("[KHOA] results/config.json:", config)
 
 
-def experiment_1_and_3(config):
-    """Reproduce theo snapshot va ablation: cung mot lan chay cho moi bien the."""
-    rows, recall = [], []
-    names = {"full": "DyG-MF", "no_tsmf": "w/o TSMF", "no_br": "w/o BR", "no_seu": "w/o SEU",
-             "random_seu": "SEU ngau nhien", "prev_seu": "SEU so voi t-1", "oracle_seu": "SEU biet truoc dap an"}
-    for dataset, make in DATASETS.items():
-        for seed in TEST_SEEDS:
-            graphs, truth = make(seed)
-            ks = cluster_counts(truth)
-            for variant, method in names.items():
-                out = DyGMF(variant=variant, seed=seed, **params_for(config, dataset)).fit_predict(graphs, ks, truth)
-                rows += score_run(out["labels"], truth, out["times"], Dataset=dataset, Method=method, Seed=seed)
-                if variant in ("full", "random_seu", "prev_seu"):
-                    recall.append({"Dataset": dataset, "Method": method, "Seed": seed, "Recall": seu_recall(out["dynamic"], truth)})
-        print(f"[exp1+3] xong {dataset}", flush=True)
-    return pd.DataFrame(rows), pd.DataFrame(recall)
+def _ablation_job(dataset, method, seed, config):
+    graphs, truth = DATASETS[dataset](seed)
+    out = DyGMF(seed=seed, **{**params_for(config, dataset), **METHODS[method]}).fit_predict(graphs, cluster_counts(truth), truth)
+    rows = score_run(out["labels"], truth, out["times"], Dataset=dataset, Method=method, Seed=seed)
+    return rows, {"Dataset": dataset, "Method": method, "Seed": seed, "Recall": seu_recall(out["dynamic"], truth)}
+
+
+def experiment_1_and_3(config, datasets=None):
+    """Reproduce theo snapshot va ablation: cung mot lan chay cho moi bien the. Thoi gian o day do khi chay song song, khong dung de so sanh."""
+    done = parallel(_ablation_job, [(d, m, s, config) for d in (datasets or DATASETS) for m in METHODS for s in TEST_SEEDS])
+    print("[exp1+3] xong", flush=True)
+    return pd.DataFrame([r for rows, _ in done for r in rows]), pd.DataFrame([r for _, r in done])
+
+
+def _baseline_job(dataset, seed):
+    graphs, truth = DATASETS[dataset](seed)
+    ks = cluster_counts(truth)
+    mf = StandardMF(seed=seed).fit_predict(graphs, ks)
+    spectral = [on_connected(lambda B, c: spectral_clustering(B, c, seed), A, k) for A, k in zip(graphs, ks)]
+    return (score_run(mf["labels"], truth, mf["times"], Dataset=dataset, Method="MF thuong", Seed=seed)
+            + score_run(spectral, truth, Dataset=dataset, Method="Spectral", Seed=seed))
 
 
 def experiment_2():
     """Cac moc so sanh: MF thuong va spectral tung snapshot."""
-    rows = []
-    for dataset, make in DATASETS.items():
-        for seed in TEST_SEEDS:
-            graphs, truth = make(seed)
-            ks = cluster_counts(truth)
-            mf = StandardMF(seed=seed).fit_predict(graphs, ks)
-            rows += score_run(mf["labels"], truth, mf["times"], Dataset=dataset, Method="MF thuong", Seed=seed)
-            rows += score_run([spectral_clustering(A, k, seed) for A, k in zip(graphs, ks)], truth,
-                              Dataset=dataset, Method="Spectral", Seed=seed)
+    done = parallel(_baseline_job, [(d, s) for d in DATASETS for s in TEST_SEEDS])
     print("[exp2] xong cac moc so sanh", flush=True)
-    return pd.DataFrame(rows)
+    return pd.DataFrame([r for rows in done for r in rows])
 
 
 def experiment_scaling(config, sizes=(128, 512, 2048), T=3, repeats=3):
@@ -154,38 +181,42 @@ def experiment_scaling(config, sizes=(128, 512, 2048), T=3, repeats=3):
     return pd.DataFrame(rows)
 
 
+TSMF_SETUPS = {"TSMF": {}, "TSMF (s=8)": {"n_subsets": 8}, "MF toan ma tran": {"landmark_frac": 1.0}}
+
+
+def _tsmf_job(dataset, method, seed, config):
+    graphs, truth = DATASETS[dataset](seed)
+    params = {**params_for(config, dataset), "beta": 0.0, "alpha": 0.0, "variant": "no_seu", **TSMF_SETUPS[method]}
+    out = DyGMF(seed=seed, **params).fit_predict(graphs, cluster_counts(truth))
+    return score_run(out["labels"], truth, out["times"], Dataset=dataset, Method=method, Seed=seed)
+
+
 def experiment_tsmf_only(config):
     """
     TSMF so voi MF toan ma tran: cung ham muc tieu va cung cach giai, tat SEU, BR va lam muot, nen chi con khac buoc chia khoi.
     Thoi gian do rieng o H7 (hypotheses.py).
     """
-    plain = {**params_for(config, "SYN-FIX"), "beta": 0.0, "alpha": 0.0, "variant": "no_seu"}
-    setups = {"TSMF": {}, "TSMF (s=8)": {"n_subsets": 8}, "MF toan ma tran": {"landmark_frac": 1.0}}
-    rows = []
-    for dataset, make in DATASETS.items():
-        for seed in TEST_SEEDS:
-            graphs, truth = make(seed)
-            for method, extra in setups.items():
-                out = DyGMF(seed=seed, **plain, **extra).fit_predict(graphs, cluster_counts(truth))
-                rows += score_run(out["labels"], truth, out["times"], Dataset=dataset, Method=method, Seed=seed)
+    done = parallel(_tsmf_job, [(d, m, s, config) for d in DATASETS for m in TSMF_SETUPS for s in TEST_SEEDS])
     print("[exp2] xong TSMF rieng", flush=True)
-    return pd.DataFrame(rows)
+    return pd.DataFrame([r for rows in done for r in rows])
+
+
+SENSITIVITY = {"PMI window 1": {"window": 1},
+               **{f"Eq. 14, nut dong {f:.0%}": {"dynamic_frac": f} for f in (0.16, 0.20, 0.25, 0.30)},
+               **{f"SEU so voi t-1, nut dong {f:.0%}": {"variant": "prev_seu", "dynamic_frac": f} for f in (0.10, 0.13, 0.16, 0.20)}}
+
+
+def _sensitivity_job(dataset, label, seed, config):
+    graphs, truth = DATASETS[dataset](seed)
+    out = DyGMF(seed=seed, **{**params_for(config, dataset), **SENSITIVITY[label]}).fit_predict(graphs, cluster_counts(truth))
+    scores = [evaluate_clustering(y, p) for y, p in zip(truth, out["labels"])]
+    return {"Dataset": dataset, "Setting": label, "Seed": seed, "NMI": np.mean([x["NMI"] for x in scores]),
+            "NF1": np.mean([x["NF1"] for x in scores]), "Recall": seu_recall(out["dynamic"], truth)}
 
 
 def experiment_sensitivity(config):
     """Do nhay, KHONG dung de chon cau hinh: ti le nut dong, cua so t+1 cua SEU, cua so PMI."""
-    settings = [("Mac dinh", {}), ("PMI window 1", {"window": 1})]
-    settings += [(f"Nut dong {f:.0%}", {"dynamic_frac": f}) for f in (0.16, 0.25, 0.30)]
-    settings += [(f"SEU so voi t-1, nut dong {f:.0%}", {"variant": "prev_seu", "dynamic_frac": f}) for f in (0.10, 0.13, 0.16)]
-    rows = []
-    for dataset in ("SYN-FIX", "SYN-VAR"):
-        for label, extra in settings:
-            for seed in TEST_SEEDS:
-                graphs, truth = DATASETS[dataset](seed)
-                out = DyGMF(seed=seed, **{**params_for(config, dataset), **extra}).fit_predict(graphs, cluster_counts(truth))
-                scores = [evaluate_clustering(y, p) for y, p in zip(truth, out["labels"])]
-                rows.append({"Dataset": dataset, "Setting": label, "Seed": seed, "NMI": np.mean([s["NMI"] for s in scores]),
-                             "NF1": np.mean([s["NF1"] for s in scores]), "Recall": seu_recall(out["dynamic"], truth)})
+    rows = parallel(_sensitivity_job, [(d, l, s, config) for d in ("SYN-FIX", "SYN-VAR", BIRTH) for l in SENSITIVITY for s in TEST_SEEDS])
     print("[exp3] xong do nhay", flush=True)
     return pd.DataFrame(rows)
 

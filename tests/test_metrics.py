@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from reproduction.metrics import compute_modularity, compute_nf1
+from reproduction.metrics import compute_modularity, compute_nf1, evaluate_clustering
 
 
 def test_nf1_perfect_and_merged():
@@ -21,3 +21,8 @@ def test_nf1_split_is_penalised():
 def test_modularity_two_cliques():
     A = np.kron(np.eye(2), np.ones((4, 4)) - np.eye(4))
     assert compute_modularity(A, np.repeat([0, 1], 4)) == pytest.approx(0.5)
+
+
+def test_nodes_without_true_label_are_ignored():
+    full = evaluate_clustering([0, 0, 1, 1, -1, -1], [1, 1, 0, 0, 0, 1])
+    assert full == evaluate_clustering([0, 0, 1, 1], [1, 1, 0, 0]) and full["NMI"] == 1

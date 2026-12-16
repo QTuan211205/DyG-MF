@@ -54,6 +54,9 @@ def compute_modularity(A, labels):
 
 
 def evaluate_clustering(y_true, y_pred):
+    """Bo cac nut khong co nhan that (y_true < 0), nhu o Birth-Death."""
+    known = np.asarray(y_true) >= 0
+    y_true, y_pred = np.asarray(y_true)[known], np.asarray(y_pred)[known]
     return {
         "NMI": float(normalized_mutual_info_score(y_true, y_pred)),
         "NF1": compute_nf1(y_true, y_pred),
