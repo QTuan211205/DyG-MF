@@ -1,5 +1,7 @@
 % GLOBALI VERSION
-function [n2,aa1,Phi,Psi,Whole]=dyesP(A1,A2,A3,KK,landmark,real2,realde,alpha,ll,Phi,Psi,Whole)
+function [n2,aa1,Phi,Psi,Whole,landmark]=dyesP(A1,A2,A3,KK,landmark,real2,realde,alpha,ll,Phi,Psi,Whole)
+% Them output landmark: ham xoa cac landmark trung voi nut dong (ldmark), nen buoc sau
+% phai dung tap landmark da cap nhat de khop so cot voi Psi.
 
 M2=PMI(A2,2);
 CA=(0.64*A2+0.36*(A1+A3))./3;
@@ -11,6 +13,7 @@ end
 [~,bb]=sort(delta,'descend');
 b = find(realde~=0);
 [nn,~] = size(b);
+k = zeros(nn,1);   % realde toan 0 -> b rong -> truoc day k khong duoc dinh nghia
 for o=1:nn
     k(o,1) = find(bb==b(o,1));
 end
@@ -120,7 +123,7 @@ WW1=WW1';
 Whole(ldmark,:)=WW1(na+1:nb,:);
 AA=sum(Whole,2);
 Whole=Whole./AA;
-[aa1,~]=kmeans(Whole,4,'Replicates',10);
+[aa1,~]=kmeans(Whole,size(Whole,2),'Replicates',10);
 if nargin >= 6 && ~isempty(real2)
     n2 = NMI(aa1, real2);
 else

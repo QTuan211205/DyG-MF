@@ -1,5 +1,7 @@
 % =========================================================================
 % Master Experiment Script for DyG-MF in MATLAB
+% LUU Y: ban MATLAB chi dung de tham khao (chua chay thu - may khong co MATLAB).
+% Pipeline chinh, day du ablation va 5 seed: python reproduction/run_experiments.py
 % Reproduce on dynamic graph datasets, compare TSMF vs Standard MF, and
 % perform ablation study on Selective Embedding Updating.
 % =========================================================================
@@ -73,8 +75,16 @@ for t = 2:T
     real_t = GT_Matrix(:, t);
     realde = zeros(n, 1); % Optional edge perturbation indicator
     
-    [n2, aa1, Phi, Psi, Whole] = dyesP(A_prev, A_curr, A_next, KK, landmark, real_t, realde, alpha, ll, Phi, Psi, Whole);
+    [n2, aa1, Phi, Psi, Whole, landmark] = dyesP(A_prev, A_curr, A_next, KK, landmark, real_t, realde, alpha, ll, Phi, Psi, Whole);
     nmi_history(t) = n2;
+    % dyesP loai cac landmark trung voi nut dong -> bo sung lai khi con qua it
+    if numel(landmark) < n_landmarks / 2
+        degrees = sum(A_curr, 2);
+        [~, deg_idx] = sort(degrees, 'descend');
+        landmark = deg_idx(1:n_landmarks);
+        Phi = Whole(landmark, :)';
+        Psi = Phi;
+    end
     fprintf('Snapshot t = %d: NMI = %.4f\n', t, n2);
 end
 fprintf('Mean DyG-MF NMI: %.4f\n\n', mean(nmi_history));

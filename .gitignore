@@ -9,3 +9,7 @@ Datasets/nodes.csv
 
 # Jupyter Notebook checkpoints
 .ipynb_checkpoints/
+
+# File tam do cong cu ghi file / sed de lai
+*.tmp.*
+reproduction/sed*
