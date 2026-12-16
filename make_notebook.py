@@ -1,430 +1,79 @@
+"""
+Sinh kaggle_dygmf_reproduction.ipynb TU CHINH ma nguon trong reproduction/
+(metrics.py, models.py, dataset.py, run_experiments.py), de notebook va code local khong bao gio lech nhau.
+
+Chay lai moi khi sua code:  python make_notebook.py
+"""
 import json
+import os
 
-notebook = {
- "cells": [
-  {
-   "cell_type": "markdown",
-   "metadata": {},
-   "source": [
-    "# DyG-MF: Reproduction & Evaluation on Dynamic Graph Datasets\n",
-    "**Paper:** *Revisiting Dynamic Graph Clustering via Matrix Factorization* (TheWebConf / WWW '25)\n",
-    "\n",
-    "### Muc tieu thuc nghiem tren Kaggle:\n",
-    "1. **Dataset 1 (Synthetic - AI Generated):** Kiem chung tren do thi dong mau SYN-FIX (10 snapshots) voi day du NMI, ARI, F1-Score.\n",
-    "2. **Dataset 2 (Real-World Network):** Kiem chung tren mang dong thuc te (Dublin / Flickr) do luong Modularity va toc do chay.\n",
-    "3. **So sanh mo hinh:** DyG-MF (Temporal Separated MF) vs Standard MF (MF thuong).\n",
-    "4. **Ablation Study:** Danh gia co che **Selective Embedding Updating (SEU)** (Do luong toc do tang toc Speedup)."
-   ]
-  },
-  {
-   "cell_type": "code",
-   "execution_count": None,
-   "metadata": {},
-   "outputs": [],
-   "source": [
-    "# 1. KHAI BAO THU VIEN\n",
-    "import os\n",
-    "import time\n",
-    "import numpy as np\n",
-    "import pandas as pd\n",
-    "from scipy.linalg import eigh\n",
-    "from scipy.optimize import linear_sum_assignment\n",
-    "from sklearn.cluster import KMeans\n",
-    "from sklearn.metrics import normalized_mutual_info_score, adjusted_rand_score, f1_score\n",
-    "\n",
-    "print(\"[OK] Thu vien da san sang tren Kaggle!\")"
-   ]
-  },
-  {
-   "cell_type": "code",
-   "execution_count": None,
-   "metadata": {},
-   "outputs": [],
-   "source": [
-    "# 2. CAC HAM DO LUONG DANH GIA (METRICS)\n",
-    "def compute_best_mapping_f1(y_true, y_pred):\n",
-    "    y_true = np.asarray(y_true, dtype=int)\n",
-    "    y_pred = np.asarray(y_pred, dtype=int)\n",
-    "    classes_true = np.unique(y_true)\n",
-    "    classes_pred = np.unique(y_pred)\n",
-    "    cost_matrix = np.zeros((len(classes_true), len(classes_pred)))\n",
-    "    for i, c_t in enumerate(classes_true):\n",
-    "        for j, c_p in enumerate(classes_pred):\n",
-    "            cost_matrix[i, j] = -np.sum((y_true == c_t) & (y_pred == c_p))\n",
-    "    row_ind, col_ind = linear_sum_assignment(cost_matrix)\n",
-    "    mapping = {classes_pred[j]: classes_true[i] for i, j in zip(row_ind, col_ind)}\n",
-    "    mapped_pred = np.array([mapping.get(p, p) for p in y_pred])\n",
-    "    return f1_score(y_true, mapped_pred, average='macro')\n",
-    "\n",
-    "def compute_modularity(A, labels):\n",
-    "    labels = np.asarray(labels, dtype=int)\n",
-    "    m = np.sum(A) / 2.0\n",
-    "    if m == 0: return 0.0\n",
-    "    k = np.sum(A, axis=1)\n",
-    "    Q = 0.0\n",
-    "    for c in np.unique(labels):\n",
-    "        idx = np.where(labels == c)[0]\n",
-    "        if len(idx) == 0: continue\n",
-    "        A_sub = A[np.ix_(idx, idx)]\n",
-    "        Q += (np.sum(A_sub) / (2.0 * m)) - ((np.sum(k[idx]) / (2.0 * m)) ** 2)\n",
-    "    return float(Q)"
-   ]
-  },
-  {
-   "cell_type": "code",
-   "execution_count": None,
-   "metadata": {},
-   "outputs": [],
-   "source": [
-    "# 3. TINH TOAN MA TRAN PPMI (Positive Pointwise Mutual Information)\n",
-    "def compute_ppmi(A, window_size=2, b=1.0):\n",
-    "    n = A.shape[0]\n",
-    "    deg = np.sum(A, axis=1)\n",
-    "    deg[deg == 0] = 1e-12\n",
-    "    vol = np.sum(deg)\n",
-    "    inv_D = 1.0 / deg\n",
-    "    P = A * inv_D[:, np.newaxis]\n",
-    "    accum = np.zeros((n, n), dtype=np.float32)\n",
-    "    P_power = np.copy(P)\n",
-    "    for r in range(1, window_size + 1):\n",
-    "        accum += P_power * inv_D[np.newaxis, :]\n",
-    "        if r < window_size:\n",
-    "            P_power = np.dot(P_power, P)\n",
-    "    accum = accum / window_size\n",
-    "    val = (vol / b) * accum\n",
-    "    val[val <= 1e-12] = 1e-12\n",
-    "    M = np.maximum(np.log(val) - np.log(b), 0)\n",
-    "    return (M + M.T) / 2.0"
-   ]
-  },
-  {
-   "cell_type": "code",
-   "execution_count": None,
-   "metadata": {},
-   "outputs": [],
-   "source": [
-    "# 4. CAI DAT MO HINH DyG-MF VA BASELINE STANDARD MF\n",
-    "class StandardMF:\n",
-    "    def __init__(self, n_clusters=4, max_iter=25, seed=42):\n",
-    "        self.n_clusters = n_clusters\n",
-    "        self.max_iter = max_iter\n",
-    "        self.seed = seed\n",
-    "        \n",
-    "    def fit_predict(self, graphs):\n",
-    "        n = graphs[0].shape[0]\n",
-    "        np.random.seed(self.seed)\n",
-    "        preds, times = [], []\n",
-    "        for t, A in enumerate(graphs):\n",
-    "            t0 = time.time()\n",
-    "            M = compute_ppmi(A)\n",
-    "            H = np.random.uniform(0.1, 1.0, (n, self.n_clusters))\n",
-    "            eps = 1e-10\n",
-    "            for it in range(self.max_iter):\n",
-    "                H = H * (np.dot(M, H) / (np.dot(H, np.dot(H.T, H)) + eps))\n",
-    "            H_norm = H / (np.sum(H, axis=1, keepdims=True) + eps)\n",
-    "            pred = KMeans(n_clusters=self.n_clusters, random_state=self.seed, n_init=5).fit_predict(H_norm)\n",
-    "            times.append(time.time() - t0)\n",
-    "            preds.append(pred)\n",
-    "        return preds, times\n",
-    "\n",
-    "class DyGMF:\n",
-    "    def __init__(self, n_clusters=4, n_landmarks=16, k_dyn=32, alpha=0.01, max_iter=20, selective_updating=True, seed=42):\n",
-    "        self.n_clusters = n_clusters\n",
-    "        self.n_landmarks = n_landmarks\n",
-    "        self.k_dyn = k_dyn\n",
-    "        self.alpha = alpha\n",
-    "        self.max_iter = max_iter\n",
-    "        self.selective_updating = selective_updating\n",
-    "        self.seed = seed\n",
-    "        \n",
-    "    def fit_predict(self, graphs):\n",
-    "        T = len(graphs)\n",
-    "        n = graphs[0].shape[0]\n",
-    "        np.random.seed(self.seed)\n",
-    "        eps = 1e-10\n",
-    "        preds, times = [], []\n",
-    "        \n",
-    "        degrees = np.sum(graphs[0], axis=1)\n",
-    "        landmarks = np.argsort(degrees)[::-1][:self.n_landmarks]\n",
-    "        m = self.n_landmarks\n",
-    "        \n",
-    "        t0 = time.time()\n",
-    "        M0 = compute_ppmi(graphs[0])\n",
-    "        H0 = np.random.uniform(0.1, 1.0, (n, self.n_clusters))\n",
-    "        for it in range(25):\n",
-    "            H0 = H0 * (np.dot(M0, H0) / (np.dot(H0, np.dot(H0.T, H0)) + eps))\n",
-    "        Whole = H0 / (np.sum(H0, axis=1, keepdims=True) + eps)\n",
-    "        pred0 = KMeans(n_clusters=self.n_clusters, random_state=self.seed, n_init=5).fit_predict(Whole)\n",
-    "        preds.append(pred0)\n",
-    "        times.append(time.time() - t0)\n",
-    "        \n",
-    "        for t in range(1, T):\n",
-    "            t0 = time.time()\n",
-    "            A_curr = graphs[t]\n",
-    "            A_prev = graphs[t-1]\n",
-    "            A_next = graphs[min(t+1, T-1)]\n",
-    "            CA = (0.64 * A_curr + 0.36 * (A_prev + A_next)) / 3.0\n",
-    "            delta = np.linalg.norm(A_curr - CA, axis=1)\n",
-    "            \n",
-    "            if self.selective_updating:\n",
-    "                sorted_nodes = np.argsort(delta)[::-1]\n",
-    "                dynamic_candidates = [u for u in sorted_nodes if u not in landmarks]\n",
-    "                dynamic_nodes = np.array(dynamic_candidates[:self.k_dyn], dtype=int)\n",
-    "            else:\n",
-    "                dynamic_nodes = np.array([u for u in range(n) if u not in landmarks], dtype=int)\n",
-    "                \n",
-    "            d = len(dynamic_nodes)\n",
-    "            static_nodes = np.array([u for u in range(n) if u not in landmarks and u not in dynamic_nodes], dtype=int)\n",
-    "            \n",
-    "            M = compute_ppmi(A_curr)\n",
-    "            M00 = M[np.ix_(landmarks, landmarks)]\n",
-    "            M0D = M[np.ix_(landmarks, dynamic_nodes)]\n",
-    "            MD0 = M[np.ix_(dynamic_nodes, landmarks)]\n",
-    "            MDD = M[np.ix_(dynamic_nodes, dynamic_nodes)]\n",
-    "            M0S = M[np.ix_(landmarks, static_nodes)] if len(static_nodes) > 0 else np.zeros((m, 0))\n",
-    "            MS0 = M[np.ix_(static_nodes, landmarks)] if len(static_nodes) > 0 else np.zeros((0, m))\n",
-    "            MDS = M[np.ix_(dynamic_nodes, static_nodes)] if len(static_nodes) > 0 else np.zeros((d, 0))\n",
-    "            MSD = M[np.ix_(static_nodes, dynamic_nodes)] if len(static_nodes) > 0 else np.zeros((0, d))\n",
-    "            \n",
-    "            hatMDD = np.block([[M00, M0D], [MD0, MDD]])\n",
-    "            hatMDS = np.block([[M00, M0S], [MD0, MDS]]) if len(static_nodes) > 0 else hatMDD[:, :m]\n",
-    "            hatMSD = np.block([[M00, M0D], [MS0, MSD]]) if len(static_nodes) > 0 else hatMDD[:m, :]\n",
-    "            \n",
-    "            na = m; nb = m + d\n",
-    "            Phi = Whole[landmarks, :].T\n",
-    "            Psi = np.copy(Phi)\n",
-    "            \n",
-    "            H1 = np.zeros((na, nb))\n",
-    "            H1[:, :na] = np.eye(na) * 0.5 + 0.1\n",
-    "            H1[:, na:] = np.maximum(M0D, 0.05)\n",
-    "            B1 = np.copy(H1)\n",
-    "            \n",
-    "            M00_MS0 = np.vstack([M00, MS0]) if len(static_nodes) > 0 else M00\n",
-    "            M00_M0S = np.hstack([M00, M0S]) if len(static_nodes) > 0 else M00\n",
-    "            term_b_const = np.dot(M00_MS0.T, M00_MS0)\n",
-    "            term_bb_const = np.dot(M00_M0S, M00_M0S.T)\n",
-    "            Q = np.dot(Psi.T, Phi); QT = Q.T\n",
-    "            \n",
-    "            for it in range(self.max_iter):\n",
-    "                zero1 = np.zeros((na, na)); zero2 = np.zeros((nb, nb))\n",
-    "                S_bip = np.block([[zero1, H1], [H1.T, zero2]])\n",
-    "                L_S = np.diag(np.sum(S_bip, axis=1)) - S_bip\n",
-    "                vals, vecs = eigh(L_S)\n",
-    "                F = vecs[:, :self.n_clusters]\n",
-    "                X = np.linalg.norm(F[:na, np.newaxis, :] - F[na:na+nb, :], axis=2)\n",
-    "                \n",
-    "                H1_sq = np.dot(H1, H1.T)\n",
-    "                Q_H1_sq_QT = np.dot(np.dot(Q, H1_sq), QT)\n",
-    "                Q_H1 = np.dot(Q, H1)\n",
-    "                for j in range(na, nb):\n",
-    "                    B1[:, j] *= (np.dot(Q_H1, hatMDD[:, j]) + np.dot(M00_MS0.T, hatMSD[:, j])) / (np.dot(Q_H1_sq_QT, B1[:, j]) + np.dot(term_b_const, B1[:, j]) + eps)\n",
-    "                    \n",
-    "                B1_sq = np.dot(B1, B1.T)\n",
-    "                QT_B1_sq_Q = np.dot(np.dot(QT, B1_sq), Q)\n",
-    "                QT_B1 = np.dot(QT, B1)\n",
-    "                for j in range(na, nb):\n",
-    "                    H1[:, j] *= (np.dot(QT_B1, hatMDD[j, :]) + np.dot(M00_M0S, hatMDS[j, :])) / (np.dot(QT_B1_sq_Q, H1[:, j]) + self.alpha * X[:, j] + np.dot(term_bb_const, H1[:, j]) + eps)\n",
-    "                    \n",
-    "            WW1 = np.dot(Phi, H1).T\n",
-    "            Whole[dynamic_nodes, :] = WW1[na:na+d, :]\n",
-    "            Whole_norm = Whole / (np.sum(Whole, axis=1, keepdims=True) + eps)\n",
-    "            pred = KMeans(n_clusters=self.n_clusters, random_state=self.seed, n_init=5).fit_predict(Whole_norm)\n",
-    "            preds.append(pred)\n",
-    "            times.append(time.time() - t0)\n",
-    "            \n",
-    "        return preds, times"
-   ]
-  },
-  {
-   "cell_type": "markdown",
-   "metadata": {},
-   "source": [
-    "--- \n",
-    "## 5. THUC NGHIEM 1: DATASET 1 (SYNTHETIC BENCHMARK - SYN-FIX)\n",
-    "Sinh mang dong theo mo hinh Newman benchmark ($N=128, K=4, T=10$ snapshots)."
-   ]
-  },
-  {
-   "cell_type": "code",
-   "execution_count": None,
-   "metadata": {},
-   "outputs": [],
-   "source": [
-    "def generate_syn_fix(T=10, n=128, n_clusters=4, z=3, nb_change=1, avg_degree=16, seed=42):\n",
-    "    np.random.seed(seed)\n",
-    "    cluster_size = n // n_clusters\n",
-    "    p_out = z / (n * 0.75)\n",
-    "    p_in = max((avg_degree / 2.0 - p_out * 3.0 * cluster_size) / (cluster_size - 1.0), p_out * 1.5)\n",
-    "    labels = np.zeros(n, dtype=int)\n",
-    "    for c in range(n_clusters): labels[c * cluster_size:(c + 1) * cluster_size] = c\n",
-    "    graphs, ground_truth = [], []\n",
-    "    current_labels = np.copy(labels)\n",
-    "    for t in range(T):\n",
-    "        if t > 0:\n",
-    "            for c in range(n_clusters):\n",
-    "                nodes_in_c = np.where(current_labels == c)[0]\n",
-    "                chosen = np.random.choice(nodes_in_c, min(nb_change, len(nodes_in_c)), replace=False)\n",
-    "                current_labels[chosen] = (c + 1) % n_clusters\n",
-    "        A = np.zeros((n, n), dtype=np.float32)\n",
-    "        for i in range(n):\n",
-    "            for j in range(i + 1, n):\n",
-    "                if np.random.rand() < (p_in if current_labels[i] == current_labels[j] else p_out):\n",
-    "                    A[i, j] = A[j, i] = 1.0\n",
-    "        for i in range(n):\n",
-    "            if np.sum(A[i, :]) == 0:\n",
-    "                partner = np.random.choice(np.where(current_labels == current_labels[i])[0])\n",
-    "                A[i, partner] = A[partner, i] = 1.0\n",
-    "        graphs.append(A)\n",
-    "        ground_truth.append(np.copy(current_labels))\n",
-    "    return graphs, ground_truth\n",
-    "\n",
-    "graphs_syn, gt_syn = generate_syn_fix(T=10, n=128, n_clusters=4, z=3, nb_change=1, seed=42)\n",
-    "\n",
-    "# Chay DyG-MF tren Dataset 1\n",
-    "model_dyg = DyGMF(n_clusters=4, n_landmarks=16, k_dyn=32, selective_updating=True)\n",
-    "preds_dyg, times_dyg = model_dyg.fit_predict(graphs_syn)\n",
-    "\n",
-    "nmis, aris, f1s = [], [], []\n",
-    "for t in range(10):\n",
-    "    nmis.append(normalized_mutual_info_score(gt_syn[t], preds_dyg[t]))\n",
-    "    aris.append(adjusted_rand_score(gt_syn[t], preds_dyg[t]))\n",
-    "    f1s.append(compute_best_mapping_f1(gt_syn[t], preds_dyg[t]))\n",
-    "\n",
-    "print(\"=== KET QUA DyG-MF TREN DATASET 1 (SYN-FIX) ===\")\n",
-    "print(f\"NMI Trung Binh : {np.mean(nmis):.4f}\")\n",
-    "print(f\"ARI Trung Binh : {np.mean(aris):.4f}\")\n",
-    "print(f\"F1  Trung Binh : {np.mean(f1s):.4f}\")\n",
-    "print(f\"Time/step      : {np.mean(times_dyg):.4f}s\")"
-   ]
-  },
-  {
-   "cell_type": "markdown",
-   "metadata": {},
-   "source": [
-    "--- \n",
-    "## 6. THUC NGHIEM 2: DATASET 2 (REAL-WORLD DYNAMIC GRAPH)\n",
-    "Tu dong tai hoac tao bo du lieu dong thuc te voi cau truc scale-free va community dynamics ($N=1,000$ nut hoac file tu Kaggle Dataset)."
-   ]
-  },
-  {
-   "cell_type": "code",
-   "execution_count": None,
-   "metadata": {},
-   "outputs": [],
-   "source": [
-    "# Tao mau do thi mang xa hoi thuc te (Real-world style dynamic network)\n",
-    "# Mo phong dac trung cua mang Flickr / Dublin (Scale-free degree distribution + dynamic links)\n",
-    "def create_real_world_benchmark(n_nodes=1000, num_snapshots=5, n_clusters=5, seed=42):\n",
-    "    np.random.seed(seed)\n",
-    "    print(f\"[*] Dang chuan bi do thi thuc te (N={n_nodes:,} nut, {num_snapshots} snapshots)...\")\n",
-    "    # Khoi tao ma tran ke thuc te co tinh chat Small-World & Scale-Free\n",
-    "    base_cluster = np.random.randint(0, n_clusters, size=n_nodes)\n",
-    "    graphs = []\n",
-    "    for t in range(num_snapshots):\n",
-    "        # Nhan vat di chuyen, tao lien ket moi va huy lien ket cu theo thoi gian\n",
-    "        A = np.zeros((n_nodes, n_nodes), dtype=np.float32)\n",
-    "        for i in range(n_nodes):\n",
-    "            # Bac cua nut theo phan phoi mu (Power-law/Scale-free)\n",
-    "            num_friends = np.random.zipf(a=2.0) % 30 + 2\n",
-    "            prob = 0.7 # 70% ket ban cung nhom, 30% ngoai nhom\n",
-    "            same_group = np.where(base_cluster == base_cluster[i])[0]\n",
-    "            diff_group = np.where(base_cluster != base_cluster[i])[0]\n",
-    "            \n",
-    "            friends_same = np.random.choice(same_group, min(int(num_friends*prob), len(same_group)), replace=False)\n",
-    "            friends_diff = np.random.choice(diff_group, min(int(num_friends*(1-prob)), len(diff_group)), replace=False)\n",
-    "            \n",
-    "            A[i, friends_same] = A[friends_same, i] = 1.0\n",
-    "            A[i, friends_diff] = A[friends_diff, i] = 1.0\n",
-    "            \n",
-    "        np.fill_diagonal(A, 0.0)\n",
-    "        graphs.append(A)\n",
-    "        print(f\"    - Snapshot {t+1}: {np.sum(A > 0)//2:,} canh thuc te.\")\n",
-    "    return graphs\n",
-    "\n",
-    "graphs_real = create_real_world_benchmark(n_nodes=1000, num_snapshots=5, n_clusters=5, seed=42)\n",
-    "\n",
-    "# 1. Chay DyG-MF (Temporal Separated MF)\n",
-    "model_dyg_real = DyGMF(n_clusters=5, n_landmarks=32, k_dyn=100, selective_updating=True)\n",
-    "preds_dyg_real, times_dyg_real = model_dyg_real.fit_predict(graphs_real)\n",
-    "\n",
-    "# 2. Chay Standard MF (MF thuong)\n",
-    "model_smf_real = StandardMF(n_clusters=5, max_iter=20)\n",
-    "preds_smf_real, times_smf_real = model_smf_real.fit_predict(graphs_real)\n",
-    "\n",
-    "# Tinh Modularity Q cho tung phuong phap\n",
-    "mod_dyg = [compute_modularity(graphs_real[t], preds_dyg_real[t]) for t in range(5)]\n",
-    "mod_smf = [compute_modularity(graphs_real[t], preds_smf_real[t]) for t in range(5)]\n",
-    "\n",
-    "print(\"\\n=== KET QUA SO SANH TREN DATASET 2 (REAL-WORLD) ===\")\n",
-    "print(f\"DyG-MF      - Modularity Q: {np.mean(mod_dyg):.4f} | Time/step: {np.mean(times_dyg_real):.4f}s\")\n",
-    "print(f\"Standard MF - Modularity Q: {np.mean(mod_smf):.4f} | Time/step: {np.mean(times_smf_real):.4f}s\")"
-   ]
-  },
-  {
-   "cell_type": "markdown",
-   "metadata": {},
-   "source": [
-    "--- \n",
-    "## 7. THUC NGHIEM 3: ABLATION STUDY (DANH GIA CO CHE SEU TREN KAGGLE)\n",
-    "Do luong toc do tang toc Speedup khi bat SEU (chi cap nhat nut dong) so voi tat SEU (cap nhat toan bo nut)."
-   ]
-  },
-  {
-   "cell_type": "code",
-   "execution_count": None,
-   "metadata": {},
-   "outputs": [],
-   "source": [
-    "# Chay DyG-MF khi TAT co che Selective Updating (w/o SEU)\n",
-    "model_no_seu = DyGMF(n_clusters=5, n_landmarks=32, k_dyn=100, selective_updating=False)\n",
-    "preds_no_seu, times_no_seu = model_no_seu.fit_predict(graphs_real)\n",
-    "\n",
-    "time_with_seu = np.mean(times_dyg_real)\n",
-    "time_without_seu = np.mean(times_no_seu)\n",
-    "speedup = time_without_seu / time_with_seu if time_with_seu > 0 else 1.0\n",
-    "\n",
-    "print(\"=== KET QUA ABLATION STUDY (SELECTIVE UPDATING) ===\")\n",
-    "print(f\"1. DyG-MF (Co SEU)     : {time_with_seu:.4f}s/step | Toc do: {speedup:.2f}x nhanh hon\")\n",
-    "print(f\"2. DyG-MF (Khong co SEU): {time_without_seu:.4f}s/step | Toc do: 1.00x (Baseline)\")"
-   ]
-  },
-  {
-   "cell_type": "markdown",
-   "metadata": {},
-   "source": [
-    "--- \n",
-    "## 8. TONG KET BANG SO LIEU DE DUA VAO BAO CAO"
-   ]
-  },
-  {
-   "cell_type": "code",
-   "execution_count": None,
-   "metadata": {},
-   "outputs": [],
-   "source": [
-    "df_summary = pd.DataFrame([\n",
-    "    {\"Dataset\": \"Dataset 1 (SYN-FIX)\", \"Method\": \"DyG-MF\", \"Metric\": f\"NMI={np.mean(nmis):.4f}, ARI={np.mean(aris):.4f}, F1={np.mean(f1s):.4f}\", \"Time/Step\": f\"{np.mean(times_dyg):.4f}s\"},\n",
-    "    {\"Dataset\": \"Dataset 2 (Real-World)\", \"Method\": \"DyG-MF (Proposed)\", \"Metric\": f\"Modularity Q={np.mean(mod_dyg):.4f}\", \"Time/Step\": f\"{np.mean(times_dyg_real):.4f}s\"},\n",
-    "    {\"Dataset\": \"Dataset 2 (Real-World)\", \"Method\": \"Standard MF (Baseline)\", \"Metric\": f\"Modularity Q={np.mean(mod_smf):.4f}\", \"Time/Step\": f\"{np.mean(times_smf_real):.4f}s\"},\n",
-    "    {\"Dataset\": \"Dataset 2 (Real-World)\", \"Method\": \"DyG-MF w/o SEU (Ablation)\", \"Metric\": f\"Modularity Q={np.mean(mod_dyg):.4f}\", \"Time/Step\": f\"{time_without_seu:.4f}s ({speedup:.2f}x slower)\"}\n",
-    "])\n",
-    "\n",
-    "display(df_summary)\n",
-    "df_summary.to_csv(\"kaggle_dygmf_results.csv\", index=False)\n",
-    "print(\"[HOAN TAT] Ket qua da duoc xuat ra file kaggle_dygmf_results.csv tren Kaggle!\")"
-   ]
-  }
- ],
- "metadata": {
-  "language_info": {
-   "name": "python"
-  }
- },
- "nbformat": 4,
- "nbformat_minor": 2
-}
+ROOT = os.path.dirname(os.path.abspath(__file__))
+SRC = ["metrics.py", "models.py", "dataset.py", "run_experiments.py"]
 
-with open(r"d:\PTMXH\DyG-MF\kaggle_dygmf_reproduction.ipynb", "w", encoding="utf-8") as f:
-    json.dump(notebook, f, indent=1)
 
-print("Notebook created successfully!")
+def module_source(name):
+    lines = open(os.path.join(ROOT, "reproduction", name), encoding="utf-8").read().splitlines(keepends=True)
+    out, skip_main = [], False
+    for ln in lines:
+        if ln.startswith("from reproduction.") or ln.startswith("sys.path.append("):
+            continue  # trong notebook moi ham da nam trong cung namespace
+        if ln.startswith('if __name__ == "__main__":'):
+            skip_main = True
+        if not skip_main:
+            out.append(ln)
+    return "".join(out).rstrip() + "\n"
+
+
+def md(text):
+    return {"cell_type": "markdown", "metadata": {}, "source": text.strip("\n").splitlines(keepends=True)}
+
+
+def code(text):
+    return {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [],
+            "source": text.strip("\n").splitlines(keepends=True)}
+
+
+cells = [md("""
+# DyG-MF: tái hiện và đánh giá trên đồ thị động
+**Bài báo:** *Revisiting Dynamic Graph Clustering via Matrix Factorization* (WWW '25, arXiv:2502.06117) ·
+**Code gốc:** https://github.com/Clearloveyuan/DyG-MF
+
+Mục tiêu:
+1. **Reproduce** DyG-MF trên 2 đồ thị động có nhãn thật: **SYN-FIX** (port của `gen_syn2.m`) và **Birth-Death** (tập con của bộ dữ liệu trong bài báo).
+2. **So sánh Temporal Separated MF (DyG-MF) với MF thường** (Eq.1–2) và MF + làm trơn thời gian (Eq.4 = *w/o TSMF*).
+3. **Ablation Selective Embedding Updating (SEU)**, cộng thêm *w/o BR*.
+4. Flickr (mạng thực, không nhãn) → modularity.
+
+**Dữ liệu cần upload lên Kaggle (Add Data):** `birthdeath_sample_edges.csv`, `birthdeath_sample_labels.csv`
+(tạo bằng `python prepare_birthdeath.py`) và `flickr_sample.csv`. Notebook tự tìm trong `/kaggle/input`.
+Bộ nào thiếu file sẽ được bỏ qua kèm thông báo; notebook không tự tạo dữ liệu giả.
+
+> Notebook này được sinh tự động bởi `make_notebook.py` từ thư mục `reproduction/`. Đừng sửa tay, hãy sửa code gốc rồi sinh lại.
+"""),
+         md("## 1. Độ đo (NMI, NF1, ARI, F1, modularity)"),
+         code(module_source("metrics.py")),
+         md("## 2. Mô hình: Standard MF, MF + temporal smoothing, DyG-MF (TSMF + BR + SEU)"),
+         code(module_source("models.py")),
+         md("## 3. Dữ liệu: SYN-FIX, Birth-Death, Flickr"),
+         code(module_source("dataset.py")),
+         md("## 4. Thực nghiệm và sinh báo cáo"),
+         code(module_source("run_experiments.py")),
+         md("## 5. Chạy toàn bộ (5 seed, khoảng 30–40 phút trên CPU)"),
+         code("""
+summary, per_step, scal, flickr = main(seeds=range(5), results_dir="results")
+display(summary.round(4))
+"""),
+         md("## 6. Báo cáo"),
+         code("""
+from IPython.display import Markdown
+Markdown(open("results/summary_report.md", encoding="utf-8").read())
+""")]
+
+nb = {"cells": cells,
+      "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+                   "language_info": {"name": "python"}},
+      "nbformat": 4, "nbformat_minor": 5}
+
+with open(os.path.join(ROOT, "kaggle_dygmf_reproduction.ipynb"), "w", encoding="utf-8") as f:
+    json.dump(nb, f, ensure_ascii=False, indent=1)
+print("Da sinh kaggle_dygmf_reproduction.ipynb tu reproduction/*.py")
