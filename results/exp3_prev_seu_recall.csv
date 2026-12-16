@@ -1,0 +1,16 @@
+Dataset,Method,Seed,Recall
+SYN-FIX,SEU so voi t-1,0,1.0
+SYN-FIX,SEU so voi t-1,1,1.0
+SYN-FIX,SEU so voi t-1,2,1.0
+SYN-FIX,SEU so voi t-1,3,1.0
+SYN-FIX,SEU so voi t-1,4,1.0
+SYN-VAR,SEU so voi t-1,0,1.0
+SYN-VAR,SEU so voi t-1,1,1.0
+SYN-VAR,SEU so voi t-1,2,1.0
+SYN-VAR,SEU so voi t-1,3,1.0
+SYN-VAR,SEU so voi t-1,4,1.0
+SYN-FIX (gen_syn2),SEU so voi t-1,0,0.9907407407407407
+SYN-FIX (gen_syn2),SEU so voi t-1,1,0.9722222222222222
+SYN-FIX (gen_syn2),SEU so voi t-1,2,0.9907407407407407
+SYN-FIX (gen_syn2),SEU so voi t-1,3,1.0
+SYN-FIX (gen_syn2),SEU so voi t-1,4,0.9907407407407407

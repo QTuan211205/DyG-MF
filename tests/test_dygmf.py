@@ -1,0 +1,137 @@
+import numpy as np
+import pytest
+from sklearn.metrics import normalized_mutual_info_score as nmi
+
+from reproduction import dygmf
+from reproduction.dataset import generate_syn_fix, generate_syn_var
+from reproduction.dygmf import DyGMF, biclustering, project_simplex, quadratic_gradient, read_clusters
+from reproduction.models import compute_ppmi
+
+
+@pytest.fixture(scope="module")
+def fix():
+    graphs, truth = generate_syn_fix(100, T=3)
+    return graphs, truth, DyGMF(seed=0).fit_predict(graphs, [4] * 3)
+
+
+def test_project_simplex():
+    X = np.random.default_rng(0).normal(size=(50, 7)) * 3
+    P = project_simplex(X)
+    assert (P >= 0).all() and np.allclose(P.sum(axis=1), 1)
+    assert np.allclose(project_simplex(P), P)
+    # Dieu kien toi uu cua phep chieu: <x - p, q - p> <= 0 voi moi q trong simplex.
+    for q in np.eye(7):
+        assert (((X - P) * (q - P)).sum(axis=1) <= 1e-9).all()
+
+
+def test_gradient_matches_finite_differences():
+    rng = np.random.default_rng(1)
+    Z, B, Y, L, A, anchor = (rng.random(s) for s in [(4, 5), (5, 9), (4, 9), (4, 5), (5, 3), (4, 3)])
+    f = lambda Z: ((Y - Z @ B) ** 2).sum() + (L * Z).sum() + 0.7 * ((Z @ A - anchor) ** 2).sum()
+    numeric = np.zeros_like(Z)
+    for i in np.ndindex(Z.shape):
+        step = np.zeros_like(Z)
+        step[i] = 1e-6
+        numeric[i] = (f(Z + step) - f(Z - step)) / 2e-6
+    assert np.allclose(quadratic_gradient(Z, B, Y, L, 0.7, A, anchor), numeric, atol=1e-5)
+
+
+@pytest.mark.parametrize("project", [project_simplex, dygmf._nonneg])
+def test_descend_never_increases_objective(project):
+    rng = np.random.default_rng(2)
+    B, Y, L, A, anchor = rng.random((6, 20)), rng.random((8, 20)), rng.random((8, 6)), rng.random((6, 4)), rng.random((8, 4))
+    Z = project(rng.random((8, 6)))
+    f = lambda Z: ((Y - Z @ B) ** 2).sum() + (L * Z).sum() + 2.0 * ((Z @ A - anchor) ** 2).sum()
+    values = [f(Z)]
+    for _ in range(30):
+        Z = dygmf._descend(Z, B, Y, project, 1, L, 2.0, A, anchor)
+        values.append(f(Z))
+    assert (np.diff(values) <= 1e-9).all() and values[-1] < values[0]
+
+
+def test_bicluster_cost_equals_normalized_laplacian_trace():
+    C = project_simplex(np.random.default_rng(3).random((12, 5)))
+    S = np.block([[np.zeros((12, 12)), C], [C.T, np.zeros((5, 5))]])
+    d = S.sum(axis=1)
+    smallest = np.linalg.eigvalsh(np.eye(17) - S / np.sqrt(np.outer(d, d)))[:3].sum()
+    assert np.isclose((C * biclustering(C, 3)[0]).sum(), smallest)
+
+
+def test_components_are_read_directly():
+    C = np.zeros((6, 4))
+    C[:2, 0], C[2:4, 1], C[4:, 2], C[5, 3] = 1, 1, 0.5, 0.5
+    assert nmi(read_clusters(C, 3), [0, 0, 1, 1, 2, 2]) == pytest.approx(1)
+
+
+def test_constraints_and_static_nodes(fix):
+    _, _, out = fix
+    for t, (C, H) in enumerate(zip(out["C"], out["H"])):
+        assert (C >= 0).all() and (H >= 0).all() and np.allclose(C.sum(axis=1), 1)
+        if t:
+            static = np.setdiff1d(np.arange(128), out["dynamic"][t])
+            assert len(static) == 128 - 21
+            assert np.array_equal(C[static], out["C"][t - 1][static])
+            assert np.array_equal(H[:, static], out["H"][t - 1][:, static])
+            moving_marks = np.intersect1d(out["dynamic"][t], out["landmarks"][t])
+            assert len(moving_marks) and not np.allclose(C[moving_marks], out["C"][t - 1][moving_marks])
+
+
+@pytest.mark.parametrize("variant", ["full", "no_tsmf", "no_br", "no_seu"])
+def test_single_snapshot_is_solved(variant):
+    graphs, truth = generate_syn_fix(101, T=1)
+    assert nmi(truth[0], DyGMF(variant=variant, seed=1).fit_predict(graphs, [4])["labels"][0]) >= 0.95
+
+
+def test_without_seu_does_not_decay():
+    graphs, truth = generate_syn_fix(102)
+    scores = [nmi(y, l) for y, l in zip(truth, DyGMF(variant="no_seu", seed=2).fit_predict(graphs, [4] * 10)["labels"])]
+    assert min(scores) >= 0.95
+
+
+@pytest.mark.parametrize("n_subsets", [2, 4])
+def test_more_subsets_still_recover_communities(n_subsets):
+    graphs, truth = generate_syn_fix(100, T=2)
+    out = DyGMF(variant="no_seu", n_subsets=n_subsets, seed=0).fit_predict(graphs, [4, 4])
+    assert min(nmi(y, l) for y, l in zip(truth, out["labels"])) >= 0.95
+
+
+def test_changing_number_of_clusters():
+    graphs, truth = generate_syn_var(100)
+    ks = [len(np.unique(y)) for y in truth]
+    labels = DyGMF(seed=0).fit_predict(graphs, ks)["labels"]
+    assert [len(np.unique(l)) for l in labels] == ks
+
+
+def test_isolated_node_and_no_dynamic_landmark():
+    graphs, _ = generate_syn_fix(100, T=2)
+    graphs = [A.copy() for A in graphs]
+    for A in graphs:
+        A[7], A[:, 7] = 0, 0
+        assert np.isfinite(compute_ppmi(A)).all()
+    out = DyGMF(seed=0).fit_predict(graphs, [4, 4])
+    assert np.isfinite(out["C"][1]).all()
+    model = DyGMF(seed=0)
+    model.rng = np.random.default_rng(0)
+    others = np.setdiff1d(np.arange(128), out["landmarks"][1])[:5]
+    C, _ = model._factorize(compute_ppmi(graphs[1]), out["C"][0], out["H"][0], out["landmarks"][1], others, 4, 0.0)
+    assert np.array_equal(C[out["landmarks"][1]], out["C"][0][out["landmarks"][1]])
+
+
+def test_same_seed_same_result(fix):
+    graphs, _, out = fix
+    again = DyGMF(seed=0).fit_predict(graphs, [4] * 3)
+    assert all(np.array_equal(a, b) for a, b in zip(out["labels"], again["labels"]))
+
+
+def test_prev_seu_does_not_use_the_next_snapshot():
+    graphs, _ = generate_syn_fix(100, T=3)
+    short = DyGMF(variant="prev_seu", seed=0).fit_predict(graphs[:2], [4] * 2)
+    full = DyGMF(variant="prev_seu", seed=0).fit_predict(graphs, [4] * 3)
+    assert np.array_equal(short["labels"][1], full["labels"][1]) and len(full["dynamic"][1]) == 21
+
+
+def test_prev_seu_equals_explicit_options():
+    graphs, _ = generate_syn_fix(100, T=4)
+    a = DyGMF(variant="prev_seu", seed=0).fit_predict(graphs, [4] * 4)["labels"]
+    b = DyGMF(seu_window=(-1, 0), seu_structure=False, seed=0).fit_predict(graphs, [4] * 4)["labels"]
+    assert all(np.array_equal(x, y) for x, y in zip(a, b))

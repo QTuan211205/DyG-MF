@@ -1,0 +1,229 @@
+"""
+DyG-MF theo paper (arXiv:2502.06117): M_t ~ C_t H_t, C_t >= 0, C_t 1 = 1, H_t >= 0.
+
+Moi snapshot: chon landmark (Eq. 6-7) -> chon nut dong (Eq. 14) -> phan ra landmark (Eq. 15)
+-> phan ra tung tap con (Eq. 10, 11, 16) co bi-clustering regularization -> doc cum tu C.
+
+Cho paper khong ghi ro va lua chon cua nhom: xem docs/superpowers/specs/2026-12-16-*.md, muc 5.
+"""
+import time
+
+import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from sklearn.cluster import KMeans
+
+from reproduction.landmarks import dynamic_scores, select_landmarks, top_dynamic
+from reproduction.models import compute_ppmi
+
+EPS = 1e-12
+VARIANTS = ("full", "no_tsmf", "no_br", "no_seu", "random_seu", "oracle_seu", "prev_seu")
+
+
+def project_simplex(X):
+    """Chieu tung hang cua X len {x >= 0, sum x = 1}."""
+    S = -np.sort(-X, axis=1)
+    css = np.cumsum(S, axis=1) - 1.0
+    rho = (S - css / np.arange(1, X.shape[1] + 1) > 0).sum(axis=1)
+    theta = css[np.arange(len(X)), rho - 1] / rho
+    return np.maximum(X - theta[:, None], 0.0)
+
+
+def biclustering(C, k):
+    """
+    Theorem 2 / Eq. 13. Vi C1 = 1, k vector rieng nho nhat cua Laplacian chuan hoa cua [[0, C], [C^T, 0]]
+    la k vector ky di lon nhat cua C D^{-1/2}. Tra ve (X, U) voi Tr(F^T L F) = sum C * X khi F co dinh,
+    va U la vector cua cac nut.
+    """
+    d = np.sqrt(np.maximum(C.sum(axis=0), EPS))
+    U, _, Vt = np.linalg.svd(C / d, full_matrices=False)
+    U = U[:, :k]
+    F, G = U / np.sqrt(2.0), Vt[:k].T / np.sqrt(2.0) / d[:, None]
+    X = (F ** 2).sum(1)[:, None] + (G ** 2).sum(1)[None] - 2.0 * F @ G.T
+    return np.maximum(X, 0.0), U
+
+
+def read_clusters(C, k, seed=0):
+    """Algorithm 1, dong 20: thanh phan lien thong neu co dung k, neu khong thi K-means tren vector nut."""
+    n, r = C.shape
+    rows, cols = np.where(C > 1e-6)
+    graph = coo_matrix((np.ones(len(rows)), (rows, n + cols)), shape=(n + r, n + r))
+    labels = np.unique(connected_components(graph, directed=False)[1][:n], return_inverse=True)[1]
+    if labels.max() + 1 == k:
+        return labels
+    U = biclustering(C, k)[1]
+    U = U / np.maximum(np.linalg.norm(U, axis=1, keepdims=True), EPS)
+    return KMeans(n_clusters=k, random_state=seed, n_init=10).fit_predict(U)
+
+
+def quadratic_gradient(Z, B, Y, linear, alpha=0.0, A=None, anchor=None):
+    """Gradient theo Z cua ||Y - Z B||^2 + <linear, Z> + alpha * ||Z A - anchor||^2."""
+    grad = 2.0 * (Z @ (B @ B.T) - Y @ B.T) + linear
+    if alpha > 0:
+        grad += 2.0 * alpha * (Z @ A - anchor) @ A.T
+    return grad
+
+
+def _descend(Z, B, Y, project, steps, linear=0.0, alpha=0.0, A=None, anchor=None):
+    """Projected gradient voi buoc 1/L nen ham muc tieu khong tang."""
+    if len(Z) == 0:
+        return Z
+    BB, YB = B @ B.T, Y @ B.T
+    if alpha > 0:
+        BB, YB = BB + alpha * A @ A.T, YB + alpha * anchor @ A.T
+    step = 1.0 / (2.0 * np.linalg.norm(BB, 2) + EPS)
+    for _ in range(steps):
+        Z = project(Z - step * (2.0 * (Z @ BB - YB) + linear))
+    return Z
+
+
+def _nonneg(Z):
+    return np.maximum(Z, 0.0)
+
+
+class DyGMF:
+    def __init__(self, r=16, beta=20.0, alpha=1.0, lam=0.2, landmark_frac=0.5, dynamic_frac=0.16,
+                 n_subsets=1, n_iter=50, inner_steps=5, window=2, variant="full", seed=0,
+                 seu_window=(-1, 0, 1), seu_structure=True):
+        if variant not in VARIANTS:
+            raise ValueError(f"variant khong hop le: {variant}")
+        self.r, self.alpha, self.lam = r, alpha, lam
+        self.beta = 0.0 if variant == "no_br" else beta
+        self.landmark_frac = 1.0 if variant == "no_tsmf" else landmark_frac
+        self.dynamic_frac, self.n_subsets = dynamic_frac, n_subsets
+        self.n_iter, self.inner_steps, self.window = n_iter, inner_steps, window
+        self.variant, self.seed = variant, seed
+        self.seu_window, self.seu_structure = ((-1, 0), False) if variant == "prev_seu" else (tuple(seu_window), seu_structure)
+
+    def fit_predict(self, graphs, ks, truth=None):
+        """
+        graphs: list ma tran ke; ks: so cum tung snapshot; truth chi dung cho variant 'oracle_seu'.
+        Tra ve dict: labels, times, dynamic, landmarks, C, H (moi muc la list theo snapshot).
+        """
+        if max(ks) > self.r:
+            raise ValueError("r phai >= so cum lon nhat")
+        self.rng = np.random.default_rng(self.seed)
+        n, T = len(graphs[0]), len(graphs)
+        n_landmarks = n if self.variant == "no_tsmf" else round(self.landmark_frac * n)
+        M, selected = {}, {}
+
+        def prepare(t):
+            if t < T and t not in selected:
+                M[t] = compute_ppmi(graphs[t].astype(np.float64), self.window)
+                selected[t] = select_landmarks(M[t], M.get(t - 1), ks[t], n_landmarks, self.lam, self.seed)
+
+        out = {key: [] for key in ("labels", "times", "dynamic", "landmarks", "C", "H")}
+        C = self.rng.dirichlet(np.ones(self.r), n)
+        H = None
+        for t in range(T):
+            start = time.perf_counter()
+            prepare(t)
+            if H is None:
+                H = self.rng.random((self.r, n)) * 2.0 * M[t].mean()
+            if t == 0 or self.variant == "no_seu":
+                dynamic = np.arange(n)
+            elif self.variant == "random_seu":
+                dynamic = top_dynamic(self.rng.random(n), self.dynamic_frac)
+            elif self.variant == "oracle_seu":
+                dynamic = np.where(truth[t] != truth[t - 1])[0]
+            else:
+                if 1 in self.seu_window:
+                    prepare(t + 1)
+                scores = dynamic_scores(graphs, {s: selected[s][1] for s in selected}, t, self.seu_window, self.seu_structure)
+                dynamic = top_dynamic(scores, self.dynamic_frac)
+            alpha = self.alpha if (self.variant == "no_seu" and t > 0) else 0.0
+            landmarks = selected[t][0]
+            C, H = self._factorize(M[t], C, H, landmarks, dynamic, ks[t], alpha, first=t == 0)
+            labels = read_clusters(C, ks[t], self.seed)
+            out["times"].append(time.perf_counter() - start)
+            for key, value in (("labels", labels), ("dynamic", dynamic), ("landmarks", landmarks), ("C", C), ("H", H)):
+                out[key].append(value)
+        return out
+
+    def _factorize(self, M, C, H, U, dynamic, k, alpha, first=False):
+        C_prev, C, H = C, C.copy(), H.copy()
+        is_dynamic = np.zeros(len(C), dtype=bool)
+        is_dynamic[dynamic] = True
+
+        # Phan II: M00 ~ Phi Psi, chi cap nhat landmark dong (Eq. 15).
+        du = U[is_dynamic[U]]
+        M00 = M[np.ix_(U, U)]
+        if len(du):
+            pos = np.searchsorted(U, du)
+            for _ in range(self.n_iter):
+                H[:, du] = _descend(H[:, du].T, C[U].T, M00[:, pos].T, _nonneg, self.inner_steps).T
+                # O snapshot dau, cac nut ngoai landmark chua co embedding nen BR chi tinh tren landmark.
+                linear = self.beta * (biclustering(C[U], k)[0][pos] if first else biclustering(C, k)[0][du]) if self.beta else 0.0
+                C[du] = _descend(C[du], H[:, U], M00[pos], project_simplex, self.inner_steps,
+                                 linear, alpha, np.eye(self.r), C_prev[du])
+
+        others = np.setdiff1d(np.arange(len(C)), U)
+        if len(others) == 0:
+            return C, H
+
+        # Phan III: C^i = P^i Phi, H^i = Psi Q^i, chi cap nhat nut dong (Eq. 10, 11, 16).
+        Phi, Psi = C[U].copy(), H[:, U].copy()
+        subsets = np.array_split(self.rng.permutation(others), self.n_subsets)
+        # Phan tu xap xi dung cho tap con khac (Eq. 11): M^ij ~ P^i M00 Q^j; nut tinh dung thang C, H da co.
+        right, left = np.zeros((len(U), len(C))), np.zeros((len(C), len(U)))
+        if self.n_subsets > 1:
+            fixed = others[~is_dynamic[others]] if first else others
+            right[:, fixed], left[fixed] = Phi @ H[:, fixed], C[fixed] @ Psi
+        done = [] if first else [others]
+        for idx in subsets:
+            idx = np.sort(idx)
+            dyn = idx[is_dynamic[idx]]
+            if len(dyn):
+                # O snapshot dau, tap con chua xu ly chua co embedding nen khong tinh vao Eq. 11.
+                known = np.setdiff1d(np.concatenate(done), idx) if done else np.array([], dtype=int)
+                P, Q = self._factorize_subset(M, C, H, C_prev, U, idx, dyn, known, Phi, Psi, right, left, k, alpha, first)
+                if self.n_subsets > 1:
+                    right[:, dyn], left[dyn] = M00 @ Q, P @ M00
+            if first:
+                done.append(idx)
+        return C, H
+
+    def _factorize_subset(self, M, C, H, C_prev, U, idx, dyn, known, Phi, Psi, right, left, k, alpha, first):
+        """
+        Cap nhat tai cho C[dyn], H[:, dyn]. Moi tich deu di qua Phi/Psi (r chieu) nen khong phai lap ma tran |U| x |U|
+        trong vong lap; phan Eq. 11 khong doi trong vong lap nen chi tinh mot lan.
+        """
+        PhiPhi, PsiPsi = Phi.T @ Phi, Psi @ Psi.T
+        K, T = right[:, known], left[known]
+        KK, TT = K @ K.T, T.T @ T
+        KY, TY = M[np.ix_(dyn, known)] @ K.T, T.T @ M[np.ix_(known, dyn)]
+        lip_K, lip_T = (np.linalg.eigvalsh(KK)[-1], np.linalg.eigvalsh(TT)[-1]) if len(known) else (0.0, 0.0)
+        M_dU, M_Ud, M_di, M_id = M[np.ix_(dyn, U)], M[np.ix_(U, dyn)], M[np.ix_(dyn, idx)], M[np.ix_(idx, dyn)]
+        MPsi, PhiM = M_dU @ Psi.T, Phi.T @ M_Ud
+
+        def update_P(P, G, Y, steps):
+            # ||Y - P Phi B||^2 voi G = B B^T, Y = target B^T (da gom so hang tuyen tinh va alpha).
+            step = 1.0 / (2.0 * (np.linalg.eigvals(G @ PhiPhi).real.max() + lip_K) + EPS)
+            for _ in range(steps):
+                grad = ((P @ Phi) @ G - Y) @ Phi.T
+                P = project_simplex(P - 2.0 * step * (grad + P @ KK - KY if len(known) else grad))
+            return P
+
+        def update_Q(Q, G, Y, steps):
+            step = 1.0 / (2.0 * (np.linalg.eigvals(G @ PsiPsi).real.max() + lip_T) + EPS)
+            for _ in range(steps):
+                grad = Psi.T @ (G @ (Psi @ Q) - Y)
+                Q = _nonneg(Q - 2.0 * step * (grad + TT @ Q - TY if len(known) else grad))
+            return Q
+
+        P = update_P(np.full((len(dyn), len(U)), 1.0 / len(U)), PsiPsi, MPsi, self.inner_steps * 4)
+        Q = update_Q(np.zeros((len(U), len(dyn))), PhiPhi, PhiM, self.inner_steps * 4)
+        C[dyn], H[:, dyn] = P @ Phi, Psi @ Q
+        placed = np.concatenate([U, idx]) if first else np.arange(len(C))
+        for _ in range(self.n_iter):
+            G = PsiPsi + H[:, idx] @ H[:, idx].T + alpha * np.eye(self.r)
+            Y = MPsi + M_di @ H[:, idx].T + alpha * C_prev[dyn]
+            if self.beta:
+                cost = np.zeros_like(C)
+                cost[placed] = biclustering(C[placed], k)[0]
+                Y = Y - 0.5 * self.beta * cost[dyn]
+            P = update_P(P, G, Y, self.inner_steps)
+            C[dyn] = P @ Phi
+            Q = update_Q(Q, PhiPhi + C[idx].T @ C[idx], PhiM + C[idx].T @ M_id, self.inner_steps)
+            H[:, dyn] = Psi @ Q
+        return P, Q

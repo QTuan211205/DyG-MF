@@ -1,0 +1,9 @@
+ID,Gia thuyet,So do,Ket luan
+H1,Sinh lai canh gay lech,"SYN-FIX: thang 10/10, NMI 99.9; SYN-VAR: thang 10/10, NMI 85.8",XAC NHAN
+H2,mu phai du cho nut doi o t va t+1,du cho: 815/815 buoc dat 100%; thieu cho: recall trung binh 79.9%,XAC NHAN
+H2b,H2 dung khi gap doi so nut chuyen,du cho: 200/200 buoc dat 100%; thieu cho: recall trung binh 76.4%,XAC NHAN
+H3,Bo t+1 thi mu=16% da du,SYN-FIX: recall 100.0%; SYN-VAR: recall 100.0%,XAC NHAN
+H4,So hang cau truc chi hai khi sinh lai canh,"SYN-FIX: sinh lai thang 4/10, giu canh lech +0.0; SYN-VAR: sinh lai thang 10/10, giu canh lech +0.2",BAC BO
+H5,Du lieu kho: loi do beta=100,beta chon lai = 0; snapshot 0 NMI 89.2; oracle thang 10/10,XAC NHAN
+H6,SEU tang do chinh xac,"thang 0/10; SEU so voi t-1 83.0, khong SEU 87.7",BAC BO
+H7,TSMF cham vi landmark 50%,"N=4096: landmark 5% 2.99s, 50% 14.99s, MF toan ma tran 4.12s",XAC NHAN

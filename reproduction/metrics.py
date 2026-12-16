@@ -4,8 +4,8 @@ from scipy.optimize import linear_sum_assignment
 
 def compute_best_mapping_f1(y_true, y_pred):
     """
-    Compute Normalized F1-score (NF1 / Macro-F1) by finding the optimal
-    bipartite matching (Hungarian algorithm) between ground truth and predicted clusters.
+    Macro-F1 (Hungarian), KHONG phai NF1 cua paper: best one-to-one bipartite
+    matching (Hungarian algorithm) between ground truth and predicted clusters.
     """
     y_true = np.asarray(y_true, dtype=int)
     y_pred = np.asarray(y_pred, dtype=int)
@@ -28,15 +28,35 @@ def compute_best_mapping_f1(y_true, y_pred):
     
     return f1_score(y_true, mapped_pred, average='macro')
 
+def compute_nf1(y_true, y_pred):
+    """
+    NF1 (Rossetti 2017) = F1 trung binh * coverage / redundancy, theo cdlib/evaluation/internal/NF1.py
+    (khong lam tron F1 ve 2 chu so nhu cdlib). Moi cum du doan ghep voi cum that chiem da so trong no.
+    """
+    true_ids, t = np.unique(y_true, return_inverse=True)
+    pred_ids, p = np.unique(y_pred, return_inverse=True)
+    overlap = np.zeros((len(pred_ids), len(true_ids)))
+    np.add.at(overlap, (p, t), 1)
+    rows, cols = np.where(overlap == overlap.max(axis=1, keepdims=True))
+    hit = overlap[rows, cols]
+    f1 = 2 * hit / (overlap.sum(axis=1)[rows] + overlap.sum(axis=0)[cols])
+    matched = len(np.unique(cols))
+    return float(f1.mean() * (matched / len(true_ids)) / (len(pred_ids) / matched))
+
+
+def compute_modularity(A, labels):
+    two_m = A.sum()
+    if two_m == 0:
+        return 0.0
+    degree = A.sum(axis=1)
+    return float(sum(A[np.ix_(labels == c, labels == c)].sum() / two_m - (degree[labels == c].sum() / two_m) ** 2
+                     for c in np.unique(labels)))
+
+
 def evaluate_clustering(y_true, y_pred):
-    """
-    Calculate NMI, ARI, and Macro-F1 score.
-    """
-    nmi = normalized_mutual_info_score(y_true, y_pred)
-    ari = adjusted_rand_score(y_true, y_pred)
-    f1 = compute_best_mapping_f1(y_true, y_pred)
     return {
-        "nmi": float(nmi),
-        "ari": float(ari),
-        "f1": float(f1)
+        "NMI": float(normalized_mutual_info_score(y_true, y_pred)),
+        "NF1": compute_nf1(y_true, y_pred),
+        "ARI": float(adjusted_rand_score(y_true, y_pred)),
+        "MacroF1": float(compute_best_mapping_f1(y_true, y_pred)),
     }

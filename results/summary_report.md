@@ -1,76 +1,184 @@
-# BAO CAO KET QUA CAI DAT LAI VA DANH GIA MO HINH DyG-MF
+# BAO CAO KET QUA CAI DAT LAI DyG-MF
 
 **Bai bao:** *Revisiting Dynamic Graph Clustering via Matrix Factorization* (WWW '25 / arXiv:2502.06117)
 
-**Thoi gian thuc nghiem:** 2026-11-03 23:29:56
+**Cau hinh da khoa:** r=32, beta=100, alpha=10 (chon tren seed validation 100-102). Ket qua duoi day la seed test 0-4, thang 0-100, trung binh +/- do lech chuan giua cac seed.
 
----
+## 1. Reproduce va so sanh voi MF thuong
 
-## 1. Ket qua Cai dat lai (Reproduction) tren 2 Dynamic Graph Datasets
+### SYN-FIX
 
-Thuc nghiem tren 2 do thi dong tieu chuan:
-- **SYN-FIX**: Do thi dong voi kich thuoc cum co dinh, cac nut chuyen doi cum qua 10 timestamps.
-- **SYN-VAR**: Do thi dong voi kich thuoc cum bien doi, xuat hien su co dan giua cac cong dong.
+| Phuong phap   | NMI paper   | NMI          | NF1           | ARI           | Macro-F1 (Hungarian)   |
+|:--------------|:------------|:-------------|:--------------|:--------------|:-----------------------|
+| DyG-MF        | 100         | 68.5 +/- 1.3 | 88.3 +/- 0.8  | 71.4 +/- 1.6  | 88.3 +/- 0.8           |
+| w/o SEU       | 99.8        | 99.7 +/- 0.4 | 99.9 +/- 0.1  | 99.8 +/- 0.4  | 99.9 +/- 0.1           |
+| MF thuong     | -           | 99.3 +/- 1.0 | 99.3 +/- 1.2  | 99.0 +/- 1.6  | 99.1 +/- 1.6           |
+| Spectral      | -           | 99.9 +/- 0.1 | 100.0 +/- 0.0 | 100.0 +/- 0.1 | 100.0 +/- 0.0          |
 
-### Bang tong hop theo tung Snapshot:
+### SYN-VAR
 
-| Dataset   |   Snapshot |      NMI |      ARI |       F1 |    Time_s |
-|:----------|-----------:|---------:|---------:|---------:|----------:|
-| SYN-FIX   |          0 | 0.529288 | 0.529376 | 0.767949 | 0.0787737 |
-| SYN-FIX   |          1 | 0.538062 | 0.526503 | 0.743752 | 0.0547891 |
-| SYN-FIX   |          2 | 0.529678 | 0.511654 | 0.734758 | 0.0418952 |
-| SYN-FIX   |          3 | 0.472843 | 0.425228 | 0.691559 | 0.0419014 |
-| SYN-FIX   |          4 | 0.375831 | 0.335508 | 0.638203 | 0.0400772 |
-| SYN-FIX   |          5 | 0.347176 | 0.300795 | 0.622169 | 0.042376  |
-| SYN-FIX   |          6 | 0.342349 | 0.29254  | 0.648358 | 0.0423584 |
-| SYN-FIX   |          7 | 0.357275 | 0.327316 | 0.669858 | 0.0428414 |
-| SYN-FIX   |          8 | 0.306766 | 0.279763 | 0.62153  | 0.0404356 |
-| SYN-FIX   |          9 | 0.325838 | 0.276176 | 0.556083 | 0.0388422 |
-| SYN-VAR   |          0 | 0.529288 | 0.529376 | 0.767949 | 0.0123129 |
-| SYN-VAR   |          1 | 0.451599 | 0.445595 | 0.742063 | 0.0464869 |
-| SYN-VAR   |          2 | 0.35548  | 0.335953 | 0.685571 | 0.0414894 |
-| SYN-VAR   |          3 | 0.376062 | 0.319775 | 0.668685 | 0.0432897 |
-| SYN-VAR   |          4 | 0.378557 | 0.32578  | 0.657651 | 0.0526354 |
-| SYN-VAR   |          5 | 0.459082 | 0.400831 | 0.697099 | 0.040144  |
-| SYN-VAR   |          6 | 0.360898 | 0.331517 | 0.667659 | 0.0389929 |
-| SYN-VAR   |          7 | 0.307868 | 0.257766 | 0.630939 | 0.0402451 |
-| SYN-VAR   |          8 | 0.268918 | 0.221542 | 0.590444 | 0.0403121 |
-| SYN-VAR   |          9 | 0.281069 | 0.191048 | 0.57967  | 0.0425892 |
+| Phuong phap   | NMI paper   | NMI           | NF1           | ARI           | Macro-F1 (Hungarian)   |
+|:--------------|:------------|:--------------|:--------------|:--------------|:-----------------------|
+| DyG-MF        | 100         | 65.6 +/- 0.9  | 49.4 +/- 4.8  | 60.0 +/- 0.9  | 68.0 +/- 2.0           |
+| w/o SEU       | 96.5        | 100.0 +/- 0.0 | 100.0 +/- 0.0 | 100.0 +/- 0.0 | 100.0 +/- 0.0          |
+| MF thuong     | -           | 99.5 +/- 0.5  | 98.1 +/- 2.0  | 98.8 +/- 1.1  | 98.6 +/- 1.3           |
+| Spectral      | -           | 100.0 +/- 0.0 | 100.0 +/- 0.0 | 100.0 +/- 0.0 | 100.0 +/- 0.0          |
 
----
+### SYN-FIX (gen_syn2)
 
-## 2. So sanh Temporal Separated MF (DyG-MF) voi MF Thuong (Standard MF)
+| Phuong phap   | NMI paper   | NMI           | NF1           | ARI           | Macro-F1 (Hungarian)   |
+|:--------------|:------------|:--------------|:--------------|:--------------|:-----------------------|
+| DyG-MF        | -           | 26.6 +/- 14.3 | 46.0 +/- 21.9 | 22.8 +/- 17.1 | 47.7 +/- 22.6          |
+| w/o SEU       | -           | 72.2 +/- 8.4  | 74.2 +/- 14.5 | 68.5 +/- 11.8 | 78.3 +/- 11.6          |
+| MF thuong     | -           | 88.9 +/- 4.2  | 94.7 +/- 3.4  | 89.1 +/- 4.7  | 95.0 +/- 2.8           |
+| Spectral      | -           | 92.9 +/- 1.4  | 97.7 +/- 0.5  | 93.9 +/- 1.2  | 97.7 +/- 0.5           |
 
-Muc tieu: Danh gia loi ich cua co che tach ma tran theo thoi gian (TSMF) so voi phan ra ma tran truyen thong tren toan bo do thi.
+- `Spectral`: chay tung snapshot, cho biet do kho cua du lieu.
 
-| Dataset   |   Graph_Size | Method                         |      NMI |      ARI |       F1 |   Time_per_step_s |   Total_Time_s |
-|:----------|-------------:|:-------------------------------|---------:|---------:|---------:|------------------:|---------------:|
-| SYN-FIX   |          128 | DyG-MF (Temporal Separated MF) | 0.412511 | 0.380486 | 0.669422 |         0.0401461 |       0.401461 |
-| SYN-FIX   |          128 | Standard MF (Vanilla MF)       | 0.490535 | 0.461173 | 0.71769  |         0.0127602 |       0.127602 |
-| SYN-VAR   |          128 | DyG-MF (Temporal Separated MF) | 0.376882 | 0.335918 | 0.668773 |         0.0379477 |       0.379477 |
-| SYN-VAR   |          128 | Standard MF (Vanilla MF)       | 0.470898 | 0.450283 | 0.681535 |         0.0127115 |       0.127115 |
+### NMI cua DyG-MF theo snapshot
 
-**Nhan xet:**
-- **Temporal Separated MF (DyG-MF)** phan ra ma tran con kich thuoc $(m+d) \times (m+d)$ thay vi toan bo $N \times N$.
-- Do phuc tap tinh toan giam dang ke khi $N$ tang len, cho phep mo rong tot tren cac mang xa hoi va do thi bien dong lon.
+| Dataset            | 0     | 1    | 2    | 3    | 4    | 5    | 6    | 7    | 8    | 9    |
+|:-------------------|:------|:-----|:-----|:-----|:-----|:-----|:-----|:-----|:-----|:-----|
+| SYN-FIX            | 99.5  | 89.1 | 77.1 | 68.9 | 65.0 | 61.3 | 60.6 | 56.6 | 52.5 | 54.6 |
+| SYN-VAR            | 100.0 | 77.9 | 61.8 | 50.9 | 55.2 | 55.5 | 47.2 | 54.3 | 67.6 | 85.7 |
+| SYN-FIX (gen_syn2) | 53.4  | 43.6 | 35.3 | 30.0 | 20.0 | 20.2 | 17.4 | 16.0 | 15.3 | 14.6 |
 
----
+## 2. Thoi gian theo so nut
 
-## 3. Ablation Study: Danh gia co che Selective Embedding Updating (SEU)
+Giay moi buoc tu snapshot thu hai (mot lan chay, T=3). `s`: so tap con cua TSMF.
 
-So sanh giua 2 bien the:
-1. **DyG-MF (voi SEU)**: Chi cap nhat embedding cua dynamic nodes ($\delta_i > \text{threshold}$), giu co dinh static nodes.
-2. **DyG-MF w/o SEU (Full Update)**: Tinh toan va cap nhat lai toan bo nut o moi moc thoi gian.
+| Phuong phap   | N=128            | N=512            | N=2048            |
+|:--------------|:-----------------|:-----------------|:------------------|
+| DyG-MF        | 0.139s (NMI 95)  | 0.330s (NMI 93)  | 1.895s (NMI 97)   |
+| DyG-MF (s=8)  | 0.316s (NMI 95)  | 1.234s (NMI 94)  | 6.750s (NMI 97)   |
+| w/o TSMF      | 0.092s (NMI 95)  | 0.212s (NMI 93)  | 1.576s (NMI 97)   |
+| w/o SEU       | 0.178s (NMI 100) | 0.710s (NMI 99)  | 13.802s (NMI 100) |
+| MF thuong     | 0.021s (NMI 100) | 0.037s (NMI 100) | 0.338s (NMI 100)  |
 
-| Dataset         | Variant                      |      NMI |      ARI |       F1 |   Time_per_step_s |   Total_Time_s | Speedup          |
-|:----------------|:-----------------------------|---------:|---------:|---------:|------------------:|---------------:|:-----------------|
-| SYN-FIX (N=128) | DyG-MF (voi SEU - Selective) | 0.412511 | 0.380486 | 0.669422 |         0.0389361 |       0.389361 | 3.23x            |
-| SYN-FIX (N=128) | DyG-MF w/o SEU (Full Update) | 0.443229 | 0.421134 | 0.684796 |         0.125785  |       1.25785  | 1.00x (Baseline) |
-| SYN-VAR (N=128) | DyG-MF (voi SEU - Selective) | 0.376882 | 0.335918 | 0.668773 |         0.0386915 |       0.386915 | 3.18x            |
-| SYN-VAR (N=128) | DyG-MF w/o SEU (Full Update) | 0.393739 | 0.355313 | 0.660734 |         0.123026  |       1.23026  | 1.00x (Baseline) |
-| SYN-FIX (N=512) | DyG-MF (voi SEU - Selective) | 0.204856 | 0.187883 | 0.54465  |         0.344375  |       1.72188  | 15.98x           |
-| SYN-FIX (N=512) | DyG-MF w/o SEU (Full Update) | 0.161071 | 0.138185 | 0.496114 |         5.50213   |      27.5106   | 1.00x (Baseline) |
+### TSMF rieng so voi MF toan ma tran
 
-**Nhan xet quan trong:**
-- Co che **Selective Embedding Updating** giup tang toc do xu ly tu **3x den hon 8x** tuy theo quy mo do thi.
-- Ve do chinh xac (NMI, ARI, F1), co che chon loc khong lam suy giam chat luong phan cum ma con giam thieu su dao dong do nhieu doi voi cac nut tinh.
+Cung ham muc tieu va cach giai, tat SEU, BR va lam muot; chi khac buoc chia khoi. NMI tren seed test:
+
+| Dataset            | TSMF          | TSMF (s=8)    | MF toan ma tran   |
+|:-------------------|:--------------|:--------------|:------------------|
+| SYN-FIX            | 99.9 +/- 0.1  | 99.9 +/- 0.1  | 99.9 +/- 0.1      |
+| SYN-VAR            | 100.0 +/- 0.0 | 100.0 +/- 0.0 | 100.0 +/- 0.0     |
+| SYN-FIX (gen_syn2) | 88.0 +/- 1.5  | 88.1 +/- 0.9  | 89.6 +/- 2.3      |
+
+Giay moi buoc (mot lan chay, SYN-FIX, T=3):
+
+| Phuong phap     | N=128   | N=512   | N=2048   |
+|:----------------|:--------|:--------|:---------|
+| TSMF            | 0.192   | 1.035   | 16.916   |
+| TSMF (s=8)      | 0.498   | 2.545   | 44.398   |
+| MF toan ma tran | 0.123   | 0.462   | 5.994    |
+
+## 3. Ablation
+
+### SYN-FIX
+
+| Phuong phap           | NMI paper   | NMI          | NF1           | ARI           | Macro-F1 (Hungarian)   |
+|:----------------------|:------------|:-------------|:--------------|:--------------|:-----------------------|
+| DyG-MF                | 100         | 68.5 +/- 1.3 | 88.3 +/- 0.8  | 71.4 +/- 1.6  | 88.3 +/- 0.8           |
+| w/o TSMF              | 100         | 68.5 +/- 1.3 | 88.3 +/- 0.7  | 71.4 +/- 1.6  | 88.3 +/- 0.7           |
+| w/o BR                | 99.0        | 68.5 +/- 1.3 | 88.3 +/- 0.8  | 71.4 +/- 1.6  | 88.3 +/- 0.8           |
+| w/o SEU               | 99.8        | 99.7 +/- 0.4 | 99.9 +/- 0.1  | 99.8 +/- 0.4  | 99.9 +/- 0.1           |
+| SEU ngau nhien        | -           | 54.8 +/- 1.6 | 81.6 +/- 1.1  | 57.5 +/- 2.0  | 81.6 +/- 1.1           |
+| SEU so voi t-1        | -           | 99.9 +/- 0.1 | 100.0 +/- 0.0 | 100.0 +/- 0.1 | 100.0 +/- 0.0          |
+| SEU biet truoc dap an | -           | 99.5 +/- 1.1 | 99.8 +/- 0.3  | 99.6 +/- 0.9  | 99.8 +/- 0.3           |
+
+### SYN-VAR
+
+| Phuong phap           | NMI paper   | NMI           | NF1           | ARI           | Macro-F1 (Hungarian)   |
+|:----------------------|:------------|:--------------|:--------------|:--------------|:-----------------------|
+| DyG-MF                | 100         | 65.6 +/- 0.9  | 49.4 +/- 4.8  | 60.0 +/- 0.9  | 68.0 +/- 2.0           |
+| w/o TSMF              | 100         | 65.8 +/- 1.0  | 53.4 +/- 6.8  | 61.1 +/- 1.2  | 69.5 +/- 2.0           |
+| w/o BR                | 88.9        | 65.8 +/- 0.7  | 51.9 +/- 6.0  | 60.6 +/- 1.2  | 69.4 +/- 2.7           |
+| w/o SEU               | 96.5        | 100.0 +/- 0.0 | 100.0 +/- 0.0 | 100.0 +/- 0.0 | 100.0 +/- 0.0          |
+| SEU ngau nhien        | -           | 66.6 +/- 0.8  | 68.5 +/- 1.2  | 62.8 +/- 1.2  | 76.0 +/- 0.5           |
+| SEU so voi t-1        | -           | 97.3 +/- 1.1  | 98.6 +/- 0.5  | 97.2 +/- 1.1  | 98.6 +/- 0.5           |
+| SEU biet truoc dap an | -           | 97.4 +/- 0.6  | 98.7 +/- 0.3  | 97.4 +/- 0.6  | 98.7 +/- 0.3           |
+
+### SYN-FIX (gen_syn2)
+
+| Phuong phap           | NMI paper   | NMI           | NF1           | ARI           | Macro-F1 (Hungarian)   |
+|:----------------------|:------------|:--------------|:--------------|:--------------|:-----------------------|
+| DyG-MF                | -           | 26.6 +/- 14.3 | 46.0 +/- 21.9 | 22.8 +/- 17.1 | 47.7 +/- 22.6          |
+| w/o TSMF              | -           | 28.6 +/- 7.5  | 42.4 +/- 17.5 | 24.0 +/- 10.7 | 50.0 +/- 13.4          |
+| w/o BR                | -           | 43.6 +/- 3.7  | 71.5 +/- 3.1  | 44.4 +/- 4.2  | 72.3 +/- 3.0           |
+| w/o SEU               | -           | 72.2 +/- 8.4  | 74.2 +/- 14.5 | 68.5 +/- 11.8 | 78.3 +/- 11.6          |
+| SEU ngau nhien        | -           | 29.2 +/- 14.1 | 47.6 +/- 22.0 | 26.4 +/- 16.4 | 52.2 +/- 20.3          |
+| SEU so voi t-1        | -           | 59.1 +/- 31.7 | 63.8 +/- 32.5 | 55.6 +/- 35.6 | 66.9 +/- 32.1          |
+| SEU biet truoc dap an | -           | 58.3 +/- 26.7 | 59.5 +/- 33.3 | 52.0 +/- 32.5 | 65.8 +/- 27.9          |
+
+`SEU biet truoc dap an` dung nhan that de chon nut, chi de chan doan can tren.
+
+`SEU so voi t-1` la bien the cua nhom, khong phai Eq. 14: diem = do dich tam cum so voi snapshot truoc, khong dung nhan. Duoc chon tren seed validation sau khi thay Eq. 14 kem; dua vao K-means tren PPMI.
+
+### SEU co tim dung nut doi cum khong?
+
+| Dataset            | Method         | Recall (%)    |
+|:-------------------|:---------------|:--------------|
+| SYN-FIX            | DyG-MF         | 63.9 +/- 2.4  |
+| SYN-FIX            | SEU ngau nhien | 16.3 +/- 1.8  |
+| SYN-FIX            | SEU so voi t-1 | 100.0 +/- 0.0 |
+| SYN-VAR            | DyG-MF         | 45.0 +/- 3.4  |
+| SYN-VAR            | SEU ngau nhien | 15.5 +/- 2.5  |
+| SYN-VAR            | SEU so voi t-1 | 100.0 +/- 0.0 |
+| SYN-FIX (gen_syn2) | DyG-MF         | 33.7 +/- 3.2  |
+| SYN-FIX (gen_syn2) | SEU ngau nhien | 16.3 +/- 1.8  |
+| SYN-FIX (gen_syn2) | SEU so voi t-1 | 98.9 +/- 1.0  |
+
+## 4. Do nhay
+
+Khong dung de chon cau hinh. Dong `Giu canh...` duoc them sau khi thay SEU kem tren validation.
+
+| Dataset   | Setting                        | NMI          | NF1          | Recall       |
+|:----------|:-------------------------------|:-------------|:-------------|:-------------|
+| SYN-FIX   | Mac dinh                       | 68.5 +/- 1.3 | 88.3 +/- 0.8 | 63.9 +/- 2.4 |
+| SYN-FIX   | Nut dong 30%                   | 85.8 +/- 3.0 | 95.2 +/- 1.0 | 83.0 +/- 4.1 |
+| SYN-FIX   | Nut dong 50%                   | 96.7 +/- 1.6 | 99.0 +/- 0.5 | 94.6 +/- 2.6 |
+| SYN-FIX   | PMI window 1                   | 67.3 +/- 1.5 | 86.5 +/- 2.8 | 63.9 +/- 2.4 |
+| SYN-FIX   | Giu canh cua nut khong doi cum | 90.6 +/- 2.1 | 97.0 +/- 0.7 | 92.6 +/- 1.6 |
+| SYN-VAR   | Mac dinh                       | 65.6 +/- 0.9 | 49.4 +/- 4.8 | 45.0 +/- 3.4 |
+| SYN-VAR   | Nut dong 30%                   | 73.2 +/- 2.8 | 78.8 +/- 5.9 | 61.7 +/- 4.5 |
+| SYN-VAR   | Nut dong 50%                   | 84.4 +/- 2.7 | 91.6 +/- 2.2 | 78.8 +/- 3.4 |
+| SYN-VAR   | PMI window 1                   | 59.2 +/- 2.2 | 43.4 +/- 2.5 | 45.0 +/- 3.4 |
+| SYN-VAR   | Giu canh cua nut khong doi cum | 77.2 +/- 0.6 | 87.4 +/- 0.3 | 75.0 +/- 1.1 |
+
+Tren validation, NMI cua 12 cau hinh (r, beta) nam trong khoang 67.6 - 68.3.
+
+### beta khi du lieu nhieu hon (seed validation, ban w/o SEU)
+
+| Dataset            | beta   | NMI snapshot 0   | NMI trung binh   |
+|:-------------------|:-------|:-----------------|:-----------------|
+| SYN-FIX            | 0      | 100.0            | 99.9             |
+| SYN-FIX            | 1      | 100.0            | 100.0            |
+| SYN-FIX            | 20     | 100.0            | 100.0            |
+| SYN-FIX            | 100    | 100.0            | 99.9             |
+| SYN-FIX (gen_syn2) | 0      | 89.7             | 92.0             |
+| SYN-FIX (gen_syn2) | 1      | 86.8             | 91.5             |
+| SYN-FIX (gen_syn2) | 20     | 72.2             | 85.4             |
+| SYN-FIX (gen_syn2) | 100    | 45.8             | 77.4             |
+
+beta duoc chon tren muc de, noi cac gia tri gan nhu ngang nhau; bang nay chay sau khi da khoa cau hinh.
+
+## 5. Cho paper khong ro va lua chon cua nhom
+
+| Cho                    | Paper                                 | Lua chon                                                               |
+|:-----------------------|:--------------------------------------|:-----------------------------------------------------------------------|
+| Bac cua SYN            | Paper khong ghi                       | 13 canh trong cum + 3 canh ngoai cum; them muc kho hon theo gen_syn2.m |
+| Canh giua cac snapshot | Paper khong ghi                       | Sinh lai toan bo canh moi snapshot, nhu gen_syn2.m                     |
+| So cum                 | Elbow                                 | Dung so cum that cho moi phuong phap                                   |
+| Cong thuc tam Eq. 7    | He so khong khop Eq. 6                | Dung nghiem dung cua Eq. 6                                             |
+| Cua so PMI             | Sec. 3 ung voi 1, dyesP.m goi 2       | Dung 2; do nhay voi 1 o muc 4                                          |
+| r, beta                | r=1000, beta=20 (do thi 30 nghin nut) | Chon tren seed validation 100-102                                      |
+| alpha                  | Paper khong ghi                       | Chon tren seed validation 100-102                                      |
+| BR o buoc landmark     | Eq. 15 khong co BR                    | Ap dung BR cho ca landmark                                             |
+
+## 6. Gioi han
+
+- Chua chay tren Green, arXiv, Dublin, Wikipedia, Flickr, Youtube day du, nen khong ket luan gi ve cac bo nay.
+- NF1 theo cai dat cua thu vien cdlib (Rossetti), khong lam tron F1 ve hai chu so.
+- Khong chay duoc ma MATLAB cua tac gia de doi chieu truc tiep.
+- `dyesP.m` (ban goc 2023) khong cai Eq. 14: khong co so hang vi tri, va them vao tap nut dong cac nut co `realde ~= 0` xep hang ngoai 30. `realde` khong co tai lieu; co the la nut doi cum that, nhung chua xac nhan duoc.
