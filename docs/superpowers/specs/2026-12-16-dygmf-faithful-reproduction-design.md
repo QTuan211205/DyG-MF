@@ -43,6 +43,9 @@ Bản Python hiện tại đạt NMI 41,3 (SYN-FIX) và 37,7 (SYN-VAR), paper b�
 - Số cụm theo snapshot: **4, 5, 6, 7, 8, 8, 7, 6, 5, 4**. Snapshot 6–10 là bản sao đảo ngược của 5–1.
 - Đây là cách hiểu khớp số học với Appendix C: ở snapshot 5 có 8 cụm × 32 = 256 nút. Code cũ dùng cố định 4 cụm nên sai.
 
+### Cạnh giữa các snapshot (sửa sau khi kiểm chứng giả thuyết)
+Cấu hình chính giữ cạnh của nút không đổi cụm và dùng 20% nút động, thay cho "sinh lại toàn bộ cạnh" và 16% ở các mục khác của tài liệu này. Lý do và ngưỡng kiểm chứng: `docs/superpowers/plans/2026-12-16-hypothesis-validation.md`; kết quả: `results/hypotheses/report.md`. Lựa chọn này có sau khi đã xem kết quả trên validation, nên bản sinh lại cạnh vẫn được báo cáo song song.
+
 ### Mật độ cạnh
 Paper không ghi bậc. Số cạnh ở Table 1 (1.248.231 với 128 nút) là bất khả thi: 10 snapshot chứa tối đa 81.280 cạnh. Vì vậy chốt trước hai mức:
 
@@ -94,6 +97,9 @@ Mốc so sánh: MF thường + K-means, spectral clustering từng snapshot (đo
 | β = 20 được chỉnh trên đồ thị 30 nghìn nút | Tìm trên validation: β ∈ {0,1; 1; 20; 100} |
 | α không được ghi | Tìm trên validation: α ∈ {0,1; 1; 10} |
 | Bậc của SYN | Hai mức ở mục 3 |
+| Cạnh giữa các snapshot | Giữ cạnh của nút không đổi cụm; báo cáo cả bản sinh lại |
+| Tỉ lệ nút động: paper thấy 16–20% tốt nhất, dùng 16% | 20% |
+| β ở mức khó `gen_syn2` | Chọn riêng trên validation |
 
 **Validation:** dữ liệu sinh từ seed 100, 101, 102. Chọn tham số theo NMI trung bình ở mức `newman`, rồi **khóa lại**. Paper cũng chỉnh tham số bằng NMI trên một tập riêng. **Test:** seed 0–4, chỉ chạy sau khi khóa.
 

@@ -11,11 +11,12 @@ PAPER = {
 }
 CHOICES = [
     ("Bac cua SYN", "Paper khong ghi", "13 canh trong cum + 3 canh ngoai cum; them muc kho hon theo gen_syn2.m"),
-    ("Canh giua cac snapshot", "Paper khong ghi", "Sinh lai toan bo canh moi snapshot, nhu gen_syn2.m"),
+    ("Canh giua cac snapshot", "Paper khong ghi; chi noi di chuyen nut", "Giu canh cua nut khong doi cum; bao cao ca ban sinh lai toan bo nhu gen_syn2.m"),
+    ("Ti le nut dong", "Tot nhat trong khoang 16-20%, dung 16%", "20%; SYN-FIX can 18.75%, SYN-VAR can 25% de Eq. 14 du cho (H2)"),
     ("So cum", "Elbow", "Dung so cum that cho moi phuong phap"),
     ("Cong thuc tam Eq. 7", "He so khong khop Eq. 6", "Dung nghiem dung cua Eq. 6"),
     ("Cua so PMI", "Sec. 3 ung voi 1, dyesP.m goi 2", "Dung 2; do nhay voi 1 o muc 4"),
-    ("r, beta", "r=1000, beta=20 (do thi 30 nghin nut)", "Chon tren seed validation 100-102"),
+    ("r, beta", "r=1000, beta=20 (do thi 30 nghin nut)", "Chon tren seed validation 100-102; gen_syn2 chon beta rieng"),
     ("alpha", "Paper khong ghi", "Chon tren seed validation 100-102"),
     ("BR o buoc landmark", "Eq. 15 khong co BR", "Ap dung BR cho ca landmark"),
 ]
@@ -54,16 +55,16 @@ def write_report(results):
     read = lambda name: pd.read_csv(results / f"{name}.csv")
     ours, base, recall = read("exp3_ablation_seu"), read("exp2_mf_comparison"), read("exp3_seu_recall")
     scaling, sens, tuning = read("exp2_scaling"), read("exp3_sensitivity"), read("tuning")
-    tsmf, tsmf_time = read("exp2_tsmf_only"), read("exp2_tsmf_only_scaling")
-    ours = pd.concat([ours, read("exp3_prev_seu")], ignore_index=True)
-    recall = pd.concat([recall, read("exp3_prev_seu_recall")], ignore_index=True).sort_values("Dataset", kind="stable", key=lambda s: s.map({d: i for i, d in enumerate(dict.fromkeys(s))}))
+    tsmf = read("exp2_tsmf_only")
     config = json.loads((results / "config.json").read_text(encoding="utf-8"))
     everything = pd.concat([ours, base], ignore_index=True)
     datasets = list(dict.fromkeys(ours["Dataset"]))
     L = ["# BAO CAO KET QUA CAI DAT LAI DyG-MF", "",
          "**Bai bao:** *Revisiting Dynamic Graph Clustering via Matrix Factorization* (WWW '25 / arXiv:2502.06117)", "",
-         f"**Cau hinh da khoa:** r={config['r']}, beta={config['beta']:g}, alpha={config['alpha']:g} "
-         "(chon tren seed validation 100-102). Ket qua duoi day la seed test 0-4, thang 0-100, trung binh +/- do lech chuan giua cac seed.", ""]
+         f"**Cau hinh da khoa:** r={config['r']}, beta={config['beta']:g}, alpha={config['alpha']:g}, nut dong {config['dynamic_frac']:.0%}; beta={config['beta_hard']:g} cho muc kho gen_syn2 "
+         "(chon tren seed validation 100-102). Ket qua duoi day la seed test 0-4, thang 0-100, trung binh +/- do lech chuan giua cac seed.", "",
+         "Cach sinh canh (giu canh cua nut khong doi cum) va ti le nut dong 20% duoc chon SAU khi thay ket qua tren validation, roi xac nhan tren "
+         "seed 200-209 (`results/hypotheses/report.md`). Ket qua voi canh sinh lai hoan toan van duoc bao cao ben duoi.", ""]
 
     L += ["## 1. Reproduce va so sanh voi MF thuong", ""]
     for d in datasets:
@@ -75,7 +76,7 @@ def write_report(results):
     L += [_table(curve.map("{:.1f}".format).reset_index()), ""]
 
     L += ["## 2. Thoi gian theo so nut", "",
-          "Giay moi buoc tu snapshot thu hai (mot lan chay, T=3). `s`: so tap con cua TSMF.", ""]
+          "Giay moi buoc tu snapshot thu hai (trung vi 3 lan do, T=3). `s`: so tap con cua TSMF.", ""]
     step = scaling.pivot(index="Method", columns="N", values="Step_s").loc[list(dict.fromkeys(scaling["Method"]))]
     nmi = scaling.pivot(index="Method", columns="N", values="NMI").loc[step.index] * 100
     L += [_table(pd.DataFrame({"Phuong phap": step.index, **{f"N={n}": [f"{a:.3f}s (NMI {b:.0f})" for a, b in zip(step[n], nmi[n])] for n in step}})), ""]
@@ -84,9 +85,12 @@ def write_report(results):
           "Cung ham muc tieu va cach giai, tat SEU, BR va lam muot; chi khac buoc chia khoi. NMI tren seed test:", ""]
     mean, std = _per_seed(tsmf, ["Dataset", "Method"])
     quality = _fmt(mean["NMI"], std["NMI"]).unstack(sort=False)
-    step = tsmf_time.pivot(index="Method", columns="N", values="Step_s").loc[list(dict.fromkeys(tsmf_time["Method"]))]
-    L += [_table(quality.reset_index()), "", "Giay moi buoc (mot lan chay, SYN-FIX, T=3):", "",
-          _table(step.map("{:.3f}".format).rename(columns=lambda n: f"N={n}").reset_index().rename(columns={"Method": "Phuong phap"})), ""]
+    L += [_table(quality.reset_index()), ""]
+    speed_file = results / "hypotheses" / "speed.csv"
+    if speed_file.exists():
+        step = pd.read_csv(speed_file).groupby(["N", "landmark_frac"])["Time_s"].median().unstack().map("{:.3f}".format)
+        step.columns = ["MF toan ma tran" if c == 1 else f"TSMF, landmark {c:.0%}" for c in step.columns]
+        L += ["Giay phan ra mot snapshot (trung vi 5 lan, 10 vong lap, 1 luong, tu H7):", "", _table(step.reset_index()), ""]
 
     L += ["## 3. Ablation", ""]
     order = ["DyG-MF", "w/o TSMF", "w/o BR", "w/o SEU", "SEU ngau nhien", "SEU so voi t-1", "SEU biet truoc dap an"]
@@ -99,17 +103,17 @@ def write_report(results):
     mean, std = _per_seed(recall, ["Dataset", "Method"])
     L += [_table(_fmt(mean["Recall"], std["Recall"]).rename("Recall (%)").reset_index()), ""]
 
-    L += ["## 4. Do nhay", "", "Khong dung de chon cau hinh. Dong `Giu canh...` duoc them sau khi thay SEU kem tren validation.", ""]
+    L += ["## 4. Do nhay", "", "Khong dung de chon cau hinh.", ""]
     mean, std = _per_seed(sens, ["Dataset", "Setting"])
     L += [_table(pd.DataFrame({c: _fmt(mean[c], std[c]) for c in ("NMI", "NF1", "Recall")}).reset_index()), ""]
-    full = tuning[tuning["Variant"] == "full"]["Validation_NMI"]
+    full = tuning[(tuning["Variant"] == "full")]["Validation_NMI"]
     L += [f"Tren validation, NMI cua {len(full)} cau hinh (r, beta) nam trong khoang {full.min() * 100:.1f} - {full.max() * 100:.1f}.", ""]
 
-    beta = read("diagnostic_beta").groupby(["Dataset", "beta"], sort=False)[["NMI_first", "NMI"]].mean() * 100
-    beta = beta.map("{:.1f}".format).rename(columns={"NMI_first": "NMI snapshot 0", "NMI": "NMI trung binh"}).reset_index()
-    beta["beta"] = beta["beta"].map("{:g}".format)
-    L += ["### beta khi du lieu nhieu hon (seed validation, ban w/o SEU)", "", _table(beta), "",
-          "beta duoc chon tren muc de, noi cac gia tri gan nhu ngang nhau; bang nay chay sau khi da khoa cau hinh.", ""]
+    hard = tuning[tuning["Dataset"] == "SYN-FIX (gen_syn2)"][["beta", "Validation_NMI"]]
+    hard = pd.DataFrame({"beta": hard["beta"].map("{:g}".format), "NMI validation (w/o SEU)": (hard["Validation_NMI"] * 100).map("{:.1f}".format)})
+    L += ["### beta tren muc kho gen_syn2", "", _table(hard), ""]
+    if config["beta_hard"] == 0:
+        L += ["beta duoc chon la 0, nen tren muc kho `DyG-MF` va `w/o BR` la mot.", ""]
 
     L += ["## 5. Cho paper khong ro va lua chon cua nhom", "", _table(pd.DataFrame(CHOICES, columns=["Cho", "Paper", "Lua chon"])), ""]
     L += ["## 6. Gioi han", "",

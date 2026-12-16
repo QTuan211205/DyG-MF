@@ -14,9 +14,9 @@ Research code for **DyG-MF** ("Revisiting Dynamic Graph Clustering via Matrix Fa
 Python (needs numpy, scipy, scikit-learn, pandas; `tabulate` for the markdown report):
 
 ```bash
-python reproduction/run_experiments.py --tune  # picks r/beta/alpha on validation seeds 100-102, writes results/config.json
+python reproduction/run_experiments.py --tune  # picks r/beta/alpha (and beta_hard for gen_syn2) on validation seeds 100-102, writes results/config.json
 python reproduction/run_experiments.py         # runs exp1-3 on test seeds 0-4 with that config, writes results/*.csv + summary_report.md
-python reproduction/run_experiments.py --followup  # only TSMF vs full-matrix MF and the prev_seu ablation, then the report
+python reproduction/hypotheses.py              # hypotheses H1-H7 on seeds 200-209, writes results/hypotheses/ (--only seu|beta|speed|report)
 python -m pytest tests -q                      # unit tests for reproduction/
 ```
 
@@ -40,15 +40,17 @@ Model: `M_t ~ C_t H_t` with `C >= 0`, rows of `C` summing to 1, `H >= 0`. `C` an
 
 1. PPMI matrix (`models.compute_ppmi`, window 2).
 2. Landmarks, 50% of nodes, re-selected every snapshot by K-means on current + previous PPMI (`landmarks.select_landmarks`, Eq. 6-7).
-3. **SEU**: the 16% of nodes with the highest Eq. 14 score are updated, landmarks included; all others keep their embedding.
+3. **SEU**: the 20% of nodes (`dynamic_frac`) with the highest Eq. 14 score are updated, landmarks included; all others keep their embedding.
 4. **TSMF**: factorize the landmark block, then `C^i = P^i Phi`, `H^i = Psi Q^i` per subset (`n_subsets`, 1 for SYN).
 5. **BR**: `beta * Tr(F^T L F)` on the normalized bipartite Laplacian of `C`. Clusters are read from `C` (`read_clusters`).
 
 `variant` selects the ablation: `full`, `no_tsmf`, `no_br`, `no_seu`, `random_seu`, `oracle_seu` (uses true labels, diagnostic only), `prev_seu` (ours, not Eq. 14: cluster-center shift against t-1 only).
 
-Known result: without SEU the model matches the paper on SYN (NMI ~100); with SEU it reaches ~66-69, because Eq. 14 finds only 45-64% of the nodes that switch community. The structural term is mostly edge noise and the t+1 window also flags nodes that have not moved yet; `prev_seu` drops both and reaches ~100 / 97. Do not tune on test seeds to hide this, and do not report `prev_seu` as the paper's method.
+Main setup: SYN graphs keep the edges of nodes that do not move (`edges="keep"`), 20% dynamic nodes. Both were chosen after seeing validation results and confirmed on seeds 200-209; `(sinh lai canh)` datasets resample every edge and stay in the report for comparison.
 
-`models.py` also has the `StandardMF` and spectral baselines. `metrics.py`: NMI, NF1 (cdlib definition), ARI, Macro-F1 (Hungarian), modularity. `report.py` builds the report from the CSVs.
+Known result (seeds 0-4, NMI): SYN-FIX ~99.8, matching the paper; SYN-VAR ~85, a partial match. Eq. 14 scores nodes moving at t+1 as high as nodes moving at t, so the budget must cover both: 18.75% of nodes for SYN-FIX, 25% for SYN-VAR, above the paper's 16-20%. `prev_seu` looks only at t-1 and reaches ~97 on SYN-VAR. SEU is faster but not more accurate than `no_seu`, unlike the paper. Do not tune on test seeds to hide this, and do not report `prev_seu` as the paper's method.
+
+`models.py` also has the `StandardMF` and spectral baselines. `metrics.py`: NMI, NF1 (cdlib definition), ARI, Macro-F1 (Hungarian), modularity. `report.py` builds the report from the CSVs. `hypotheses.py` tests why results deviate, with a frozen config and thresholds fixed in `docs/superpowers/plans/2026-12-16-hypothesis-validation.md`.
 
 ### MATLAB (`Algorithm/`)
 

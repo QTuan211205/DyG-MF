@@ -1,5 +1,7 @@
 {
   "r": 32,
-  "beta": 100.0,
-  "alpha": 10.0
+  "beta": 20.0,
+  "dynamic_frac": 0.2,
+  "alpha": 0.1,
+  "beta_hard": 0.1
 }
