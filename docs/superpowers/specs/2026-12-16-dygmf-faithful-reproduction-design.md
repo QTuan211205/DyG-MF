@@ -46,6 +46,8 @@ Bản Python hiện tại đạt NMI 41,3 (SYN-FIX) và 37,7 (SYN-VAR), paper b�
 ### Cạnh giữa các snapshot (sửa sau khi kiểm chứng giả thuyết)
 Cấu hình chính giữ cạnh của nút không đổi cụm và dùng 20% nút động, thay cho "sinh lại toàn bộ cạnh" và 16% ở các mục khác của tài liệu này. Lý do và ngưỡng kiểm chứng: `docs/superpowers/plans/2026-12-16-hypothesis-validation.md`; kết quả: `results/hypotheses/report.md`. Lựa chọn này có sau khi đã xem kết quả trên validation, nên bản sinh lại cạnh vẫn được báo cáo song song.
 
+**Cập nhật 2026-12-17 (gộp với nhánh `tuan`):** cấu hình chính quay về 16% nút động, 20% là dòng phụ. BR tính theo từng tập con trên `P^i`. Thêm Birth-Death (2.394 nút), bỏ qua nút không có cạnh và nút không có nhãn. Các mục khác của tài liệu mô tả bản trước khi gộp.
+
 ### Mật độ cạnh
 Paper không ghi bậc. Số cạnh ở Table 1 (1.248.231 với 128 nút) là bất khả thi: 10 snapshot chứa tối đa 81.280 cạnh. Vì vậy chốt trước hai mức:
 

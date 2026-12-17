@@ -1,7 +1,8 @@
 {
   "r": 32,
-  "beta": 20.0,
-  "dynamic_frac": 0.2,
+  "beta": 0.1,
+  "dynamic_frac": 0.16,
   "alpha": 0.1,
-  "beta_hard": 0.1
+  "beta_hard": 20.0,
+  "beta_birth": 0.0
 }

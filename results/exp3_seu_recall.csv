@@ -1,76 +1,351 @@
 Dataset,Method,Seed,Recall
-SYN-FIX,DyG-MF,0,1.0
-SYN-FIX,SEU ngau nhien,0,0.19444444444444442
+SYN-FIX,DyG-MF,0,0.9166666666666666
+SYN-FIX,DyG-MF,1,0.9166666666666666
+SYN-FIX,DyG-MF,2,0.9166666666666666
+SYN-FIX,DyG-MF,3,0.9537037037037037
+SYN-FIX,DyG-MF,4,0.925925925925926
+SYN-FIX,DyG-MF (mu=20%),0,1.0
+SYN-FIX,DyG-MF (mu=20%),1,1.0
+SYN-FIX,DyG-MF (mu=20%),2,1.0
+SYN-FIX,DyG-MF (mu=20%),3,1.0
+SYN-FIX,DyG-MF (mu=20%),4,1.0
+SYN-FIX,w/o TSMF,0,0.9166666666666666
+SYN-FIX,w/o TSMF,1,0.9166666666666666
+SYN-FIX,w/o TSMF,2,0.9166666666666666
+SYN-FIX,w/o TSMF,3,0.9537037037037037
+SYN-FIX,w/o TSMF,4,0.925925925925926
+SYN-FIX,w/o BR,0,0.9166666666666666
+SYN-FIX,w/o BR,1,0.9166666666666666
+SYN-FIX,w/o BR,2,0.9166666666666666
+SYN-FIX,w/o BR,3,0.9537037037037037
+SYN-FIX,w/o BR,4,0.925925925925926
+SYN-FIX,w/o SEU,0,1.0
+SYN-FIX,w/o SEU,1,1.0
+SYN-FIX,w/o SEU,2,1.0
+SYN-FIX,w/o SEU,3,1.0
+SYN-FIX,w/o SEU,4,1.0
+SYN-FIX,SEU ngau nhien,0,0.17592592592592593
+SYN-FIX,SEU ngau nhien,1,0.14814814814814814
+SYN-FIX,SEU ngau nhien,2,0.13888888888888887
+SYN-FIX,SEU ngau nhien,3,0.17592592592592593
+SYN-FIX,SEU ngau nhien,4,0.17592592592592593
+SYN-FIX,Eq. 14 chuan hoa,0,0.9166666666666666
+SYN-FIX,Eq. 14 chuan hoa,1,0.9074074074074076
+SYN-FIX,Eq. 14 chuan hoa,2,0.9074074074074073
+SYN-FIX,Eq. 14 chuan hoa,3,0.9444444444444444
+SYN-FIX,Eq. 14 chuan hoa,4,0.9166666666666666
 SYN-FIX,SEU so voi t-1,0,1.0
-SYN-FIX,DyG-MF,1,1.0
-SYN-FIX,SEU ngau nhien,1,0.19444444444444445
 SYN-FIX,SEU so voi t-1,1,1.0
-SYN-FIX,DyG-MF,2,1.0
-SYN-FIX,SEU ngau nhien,2,0.15740740740740738
 SYN-FIX,SEU so voi t-1,2,1.0
-SYN-FIX,DyG-MF,3,1.0
-SYN-FIX,SEU ngau nhien,3,0.23148148148148145
 SYN-FIX,SEU so voi t-1,3,1.0
-SYN-FIX,DyG-MF,4,1.0
-SYN-FIX,SEU ngau nhien,4,0.2222222222222222
 SYN-FIX,SEU so voi t-1,4,1.0
-SYN-VAR,DyG-MF,0,0.86328125
-SYN-VAR,SEU ngau nhien,0,0.2109375
+SYN-FIX,SEU biet truoc dap an,0,1.0
+SYN-FIX,SEU biet truoc dap an,1,1.0
+SYN-FIX,SEU biet truoc dap an,2,1.0
+SYN-FIX,SEU biet truoc dap an,3,1.0
+SYN-FIX,SEU biet truoc dap an,4,1.0
+SYN-FIX,BR tren toan bo C,0,0.9166666666666666
+SYN-FIX,BR tren toan bo C,1,0.9166666666666666
+SYN-FIX,BR tren toan bo C,2,0.9166666666666666
+SYN-FIX,BR tren toan bo C,3,0.9537037037037037
+SYN-FIX,BR tren toan bo C,4,0.925925925925926
+SYN-VAR,DyG-MF,0,0.7265625
+SYN-VAR,DyG-MF,1,0.73046875
+SYN-VAR,DyG-MF,2,0.73046875
+SYN-VAR,DyG-MF,3,0.73046875
+SYN-VAR,DyG-MF,4,0.73046875
+SYN-VAR,DyG-MF (mu=20%),0,0.86328125
+SYN-VAR,DyG-MF (mu=20%),1,0.859375
+SYN-VAR,DyG-MF (mu=20%),2,0.859375
+SYN-VAR,DyG-MF (mu=20%),3,0.859375
+SYN-VAR,DyG-MF (mu=20%),4,0.859375
+SYN-VAR,w/o TSMF,0,0.7265625
+SYN-VAR,w/o TSMF,1,0.73046875
+SYN-VAR,w/o TSMF,2,0.73046875
+SYN-VAR,w/o TSMF,3,0.73046875
+SYN-VAR,w/o TSMF,4,0.73046875
+SYN-VAR,w/o BR,0,0.7265625
+SYN-VAR,w/o BR,1,0.73046875
+SYN-VAR,w/o BR,2,0.73046875
+SYN-VAR,w/o BR,3,0.73046875
+SYN-VAR,w/o BR,4,0.73046875
+SYN-VAR,w/o SEU,0,1.0
+SYN-VAR,w/o SEU,1,1.0
+SYN-VAR,w/o SEU,2,1.0
+SYN-VAR,w/o SEU,3,1.0
+SYN-VAR,w/o SEU,4,1.0
+SYN-VAR,SEU ngau nhien,0,0.171875
+SYN-VAR,SEU ngau nhien,1,0.1484375
+SYN-VAR,SEU ngau nhien,2,0.11328125
+SYN-VAR,SEU ngau nhien,3,0.17578125
+SYN-VAR,SEU ngau nhien,4,0.1640625
+SYN-VAR,Eq. 14 chuan hoa,0,0.7265625
+SYN-VAR,Eq. 14 chuan hoa,1,0.73046875
+SYN-VAR,Eq. 14 chuan hoa,2,0.734375
+SYN-VAR,Eq. 14 chuan hoa,3,0.73046875
+SYN-VAR,Eq. 14 chuan hoa,4,0.73046875
 SYN-VAR,SEU so voi t-1,0,1.0
-SYN-VAR,DyG-MF,1,0.859375
-SYN-VAR,SEU ngau nhien,1,0.22265625
 SYN-VAR,SEU so voi t-1,1,1.0
-SYN-VAR,DyG-MF,2,0.859375
-SYN-VAR,SEU ngau nhien,2,0.15234375
 SYN-VAR,SEU so voi t-1,2,1.0
-SYN-VAR,DyG-MF,3,0.859375
-SYN-VAR,SEU ngau nhien,3,0.20703125
 SYN-VAR,SEU so voi t-1,3,1.0
-SYN-VAR,DyG-MF,4,0.859375
-SYN-VAR,SEU ngau nhien,4,0.19921875
 SYN-VAR,SEU so voi t-1,4,1.0
-SYN-FIX (gen_syn2),DyG-MF,0,1.0
-SYN-FIX (gen_syn2),SEU ngau nhien,0,0.19444444444444442
+SYN-VAR,SEU biet truoc dap an,0,1.0
+SYN-VAR,SEU biet truoc dap an,1,1.0
+SYN-VAR,SEU biet truoc dap an,2,1.0
+SYN-VAR,SEU biet truoc dap an,3,1.0
+SYN-VAR,SEU biet truoc dap an,4,1.0
+SYN-VAR,BR tren toan bo C,0,0.7265625
+SYN-VAR,BR tren toan bo C,1,0.73046875
+SYN-VAR,BR tren toan bo C,2,0.73046875
+SYN-VAR,BR tren toan bo C,3,0.73046875
+SYN-VAR,BR tren toan bo C,4,0.73046875
+Birth-Death,DyG-MF,0,0.1924530729188464
+Birth-Death,DyG-MF,1,0.1924530729188464
+Birth-Death,DyG-MF,2,0.1924530729188464
+Birth-Death,DyG-MF,3,0.1924530729188464
+Birth-Death,DyG-MF,4,0.19436878173110694
+Birth-Death,DyG-MF (mu=20%),0,0.24563637849145226
+Birth-Death,DyG-MF (mu=20%),1,0.24563637849145226
+Birth-Death,DyG-MF (mu=20%),2,0.24563637849145226
+Birth-Death,DyG-MF (mu=20%),3,0.24563637849145226
+Birth-Death,DyG-MF (mu=20%),4,0.24423533771830652
+Birth-Death,w/o TSMF,0,0.1924530729188464
+Birth-Death,w/o TSMF,1,0.1924530729188464
+Birth-Death,w/o TSMF,2,0.1924530729188464
+Birth-Death,w/o TSMF,3,0.1924530729188464
+Birth-Death,w/o TSMF,4,0.19436878173110694
+Birth-Death,w/o BR,0,0.1924530729188464
+Birth-Death,w/o BR,1,0.1924530729188464
+Birth-Death,w/o BR,2,0.1924530729188464
+Birth-Death,w/o BR,3,0.1924530729188464
+Birth-Death,w/o BR,4,0.19436878173110694
+Birth-Death,w/o SEU,0,1.0
+Birth-Death,w/o SEU,1,1.0
+Birth-Death,w/o SEU,2,1.0
+Birth-Death,w/o SEU,3,1.0
+Birth-Death,w/o SEU,4,1.0
+Birth-Death,SEU ngau nhien,0,0.1557955545862213
+Birth-Death,SEU ngau nhien,1,0.17848923645914005
+Birth-Death,SEU ngau nhien,2,0.14335743556958866
+Birth-Death,SEU ngau nhien,3,0.14466814566730107
+Birth-Death,SEU ngau nhien,4,0.14373925012894143
+Birth-Death,Eq. 14 chuan hoa,0,0.5367388521751791
+Birth-Death,Eq. 14 chuan hoa,1,0.5367388521751791
+Birth-Death,Eq. 14 chuan hoa,2,0.5367388521751791
+Birth-Death,Eq. 14 chuan hoa,3,0.5367388521751791
+Birth-Death,Eq. 14 chuan hoa,4,0.5850147142441445
+Birth-Death,SEU so voi t-1,0,0.7993707047307973
+Birth-Death,SEU so voi t-1,1,0.7993707047307973
+Birth-Death,SEU so voi t-1,2,0.7993707047307973
+Birth-Death,SEU so voi t-1,3,0.7993707047307973
+Birth-Death,SEU so voi t-1,4,0.8098334220900664
+Birth-Death,SEU biet truoc dap an,0,1.0
+Birth-Death,SEU biet truoc dap an,1,1.0
+Birth-Death,SEU biet truoc dap an,2,1.0
+Birth-Death,SEU biet truoc dap an,3,1.0
+Birth-Death,SEU biet truoc dap an,4,1.0
+Birth-Death,BR tren toan bo C,0,0.1924530729188464
+Birth-Death,BR tren toan bo C,1,0.1924530729188464
+Birth-Death,BR tren toan bo C,2,0.1924530729188464
+Birth-Death,BR tren toan bo C,3,0.1924530729188464
+Birth-Death,BR tren toan bo C,4,0.19436878173110694
+SYN-FIX (gen_syn2),DyG-MF,0,0.9444444444444444
+SYN-FIX (gen_syn2),DyG-MF,1,0.9259259259259258
+SYN-FIX (gen_syn2),DyG-MF,2,0.9166666666666666
+SYN-FIX (gen_syn2),DyG-MF,3,0.9629629629629629
+SYN-FIX (gen_syn2),DyG-MF,4,0.9444444444444444
+SYN-FIX (gen_syn2),DyG-MF (mu=20%),0,1.0
+SYN-FIX (gen_syn2),DyG-MF (mu=20%),1,1.0
+SYN-FIX (gen_syn2),DyG-MF (mu=20%),2,1.0
+SYN-FIX (gen_syn2),DyG-MF (mu=20%),3,1.0
+SYN-FIX (gen_syn2),DyG-MF (mu=20%),4,1.0
+SYN-FIX (gen_syn2),w/o TSMF,0,0.9444444444444444
+SYN-FIX (gen_syn2),w/o TSMF,1,0.9259259259259258
+SYN-FIX (gen_syn2),w/o TSMF,2,0.9166666666666666
+SYN-FIX (gen_syn2),w/o TSMF,3,0.9629629629629629
+SYN-FIX (gen_syn2),w/o TSMF,4,0.9444444444444444
+SYN-FIX (gen_syn2),w/o BR,0,0.9444444444444444
+SYN-FIX (gen_syn2),w/o BR,1,0.9259259259259258
+SYN-FIX (gen_syn2),w/o BR,2,0.9166666666666666
+SYN-FIX (gen_syn2),w/o BR,3,0.9629629629629629
+SYN-FIX (gen_syn2),w/o BR,4,0.9444444444444444
+SYN-FIX (gen_syn2),w/o SEU,0,1.0
+SYN-FIX (gen_syn2),w/o SEU,1,1.0
+SYN-FIX (gen_syn2),w/o SEU,2,1.0
+SYN-FIX (gen_syn2),w/o SEU,3,1.0
+SYN-FIX (gen_syn2),w/o SEU,4,1.0
+SYN-FIX (gen_syn2),SEU ngau nhien,0,0.17592592592592593
+SYN-FIX (gen_syn2),SEU ngau nhien,1,0.14814814814814814
+SYN-FIX (gen_syn2),SEU ngau nhien,2,0.13888888888888887
+SYN-FIX (gen_syn2),SEU ngau nhien,3,0.17592592592592593
+SYN-FIX (gen_syn2),SEU ngau nhien,4,0.17592592592592593
+SYN-FIX (gen_syn2),Eq. 14 chuan hoa,0,0.8611111111111112
+SYN-FIX (gen_syn2),Eq. 14 chuan hoa,1,0.9259259259259258
+SYN-FIX (gen_syn2),Eq. 14 chuan hoa,2,0.898148148148148
+SYN-FIX (gen_syn2),Eq. 14 chuan hoa,3,0.9074074074074076
+SYN-FIX (gen_syn2),Eq. 14 chuan hoa,4,0.8888888888888888
 SYN-FIX (gen_syn2),SEU so voi t-1,0,0.9907407407407407
-SYN-FIX (gen_syn2),DyG-MF,1,1.0
-SYN-FIX (gen_syn2),SEU ngau nhien,1,0.19444444444444445
-SYN-FIX (gen_syn2),SEU so voi t-1,1,0.9814814814814814
-SYN-FIX (gen_syn2),DyG-MF,2,1.0
-SYN-FIX (gen_syn2),SEU ngau nhien,2,0.15740740740740738
+SYN-FIX (gen_syn2),SEU so voi t-1,1,0.9722222222222222
 SYN-FIX (gen_syn2),SEU so voi t-1,2,0.9814814814814814
-SYN-FIX (gen_syn2),DyG-MF,3,1.0
-SYN-FIX (gen_syn2),SEU ngau nhien,3,0.23148148148148145
 SYN-FIX (gen_syn2),SEU so voi t-1,3,0.9722222222222222
-SYN-FIX (gen_syn2),DyG-MF,4,1.0
-SYN-FIX (gen_syn2),SEU ngau nhien,4,0.2222222222222222
 SYN-FIX (gen_syn2),SEU so voi t-1,4,0.9814814814814814
-SYN-FIX (sinh lai canh),DyG-MF,0,0.6574074074074074
-SYN-FIX (sinh lai canh),SEU ngau nhien,0,0.19444444444444442
+SYN-FIX (gen_syn2),SEU biet truoc dap an,0,1.0
+SYN-FIX (gen_syn2),SEU biet truoc dap an,1,1.0
+SYN-FIX (gen_syn2),SEU biet truoc dap an,2,1.0
+SYN-FIX (gen_syn2),SEU biet truoc dap an,3,1.0
+SYN-FIX (gen_syn2),SEU biet truoc dap an,4,1.0
+SYN-FIX (gen_syn2),BR tren toan bo C,0,0.9444444444444444
+SYN-FIX (gen_syn2),BR tren toan bo C,1,0.9259259259259258
+SYN-FIX (gen_syn2),BR tren toan bo C,2,0.9166666666666666
+SYN-FIX (gen_syn2),BR tren toan bo C,3,0.9629629629629629
+SYN-FIX (gen_syn2),BR tren toan bo C,4,0.9444444444444444
+SYN-FIX (sinh lai canh),DyG-MF,0,0.6296296296296297
+SYN-FIX (sinh lai canh),DyG-MF,1,0.6481481481481483
+SYN-FIX (sinh lai canh),DyG-MF,2,0.6111111111111112
+SYN-FIX (sinh lai canh),DyG-MF,3,0.675925925925926
+SYN-FIX (sinh lai canh),DyG-MF,4,0.6296296296296295
+SYN-FIX (sinh lai canh),DyG-MF (mu=20%),0,0.6574074074074074
+SYN-FIX (sinh lai canh),DyG-MF (mu=20%),1,0.7222222222222222
+SYN-FIX (sinh lai canh),DyG-MF (mu=20%),2,0.675925925925926
+SYN-FIX (sinh lai canh),DyG-MF (mu=20%),3,0.7407407407407408
+SYN-FIX (sinh lai canh),DyG-MF (mu=20%),4,0.6944444444444444
+SYN-FIX (sinh lai canh),w/o TSMF,0,0.6296296296296297
+SYN-FIX (sinh lai canh),w/o TSMF,1,0.6481481481481483
+SYN-FIX (sinh lai canh),w/o TSMF,2,0.6111111111111112
+SYN-FIX (sinh lai canh),w/o TSMF,3,0.675925925925926
+SYN-FIX (sinh lai canh),w/o TSMF,4,0.6296296296296295
+SYN-FIX (sinh lai canh),w/o BR,0,0.6296296296296297
+SYN-FIX (sinh lai canh),w/o BR,1,0.6481481481481483
+SYN-FIX (sinh lai canh),w/o BR,2,0.6111111111111112
+SYN-FIX (sinh lai canh),w/o BR,3,0.675925925925926
+SYN-FIX (sinh lai canh),w/o BR,4,0.6296296296296295
+SYN-FIX (sinh lai canh),w/o SEU,0,1.0
+SYN-FIX (sinh lai canh),w/o SEU,1,1.0
+SYN-FIX (sinh lai canh),w/o SEU,2,1.0
+SYN-FIX (sinh lai canh),w/o SEU,3,1.0
+SYN-FIX (sinh lai canh),w/o SEU,4,1.0
+SYN-FIX (sinh lai canh),SEU ngau nhien,0,0.17592592592592593
+SYN-FIX (sinh lai canh),SEU ngau nhien,1,0.14814814814814814
+SYN-FIX (sinh lai canh),SEU ngau nhien,2,0.13888888888888887
+SYN-FIX (sinh lai canh),SEU ngau nhien,3,0.17592592592592593
+SYN-FIX (sinh lai canh),SEU ngau nhien,4,0.17592592592592593
+SYN-FIX (sinh lai canh),Eq. 14 chuan hoa,0,0.8888888888888888
+SYN-FIX (sinh lai canh),Eq. 14 chuan hoa,1,0.9074074074074073
+SYN-FIX (sinh lai canh),Eq. 14 chuan hoa,2,0.925925925925926
+SYN-FIX (sinh lai canh),Eq. 14 chuan hoa,3,0.9537037037037036
+SYN-FIX (sinh lai canh),Eq. 14 chuan hoa,4,0.9351851851851853
 SYN-FIX (sinh lai canh),SEU so voi t-1,0,1.0
-SYN-FIX (sinh lai canh),DyG-MF,1,0.7222222222222222
-SYN-FIX (sinh lai canh),SEU ngau nhien,1,0.19444444444444445
 SYN-FIX (sinh lai canh),SEU so voi t-1,1,1.0
-SYN-FIX (sinh lai canh),DyG-MF,2,0.675925925925926
-SYN-FIX (sinh lai canh),SEU ngau nhien,2,0.15740740740740738
 SYN-FIX (sinh lai canh),SEU so voi t-1,2,1.0
-SYN-FIX (sinh lai canh),DyG-MF,3,0.7407407407407408
-SYN-FIX (sinh lai canh),SEU ngau nhien,3,0.23148148148148145
 SYN-FIX (sinh lai canh),SEU so voi t-1,3,1.0
-SYN-FIX (sinh lai canh),DyG-MF,4,0.6944444444444444
-SYN-FIX (sinh lai canh),SEU ngau nhien,4,0.2222222222222222
 SYN-FIX (sinh lai canh),SEU so voi t-1,4,1.0
-SYN-VAR (sinh lai canh),DyG-MF,0,0.52734375
-SYN-VAR (sinh lai canh),SEU ngau nhien,0,0.2109375
+SYN-FIX (sinh lai canh),SEU biet truoc dap an,0,1.0
+SYN-FIX (sinh lai canh),SEU biet truoc dap an,1,1.0
+SYN-FIX (sinh lai canh),SEU biet truoc dap an,2,1.0
+SYN-FIX (sinh lai canh),SEU biet truoc dap an,3,1.0
+SYN-FIX (sinh lai canh),SEU biet truoc dap an,4,1.0
+SYN-FIX (sinh lai canh),BR tren toan bo C,0,0.6296296296296297
+SYN-FIX (sinh lai canh),BR tren toan bo C,1,0.6481481481481483
+SYN-FIX (sinh lai canh),BR tren toan bo C,2,0.6111111111111112
+SYN-FIX (sinh lai canh),BR tren toan bo C,3,0.675925925925926
+SYN-FIX (sinh lai canh),BR tren toan bo C,4,0.6296296296296295
+SYN-VAR (sinh lai canh),DyG-MF,0,0.45703125
+SYN-VAR (sinh lai canh),DyG-MF,1,0.3984375
+SYN-VAR (sinh lai canh),DyG-MF,2,0.46875
+SYN-VAR (sinh lai canh),DyG-MF,3,0.48828125
+SYN-VAR (sinh lai canh),DyG-MF,4,0.4375
+SYN-VAR (sinh lai canh),DyG-MF (mu=20%),0,0.52734375
+SYN-VAR (sinh lai canh),DyG-MF (mu=20%),1,0.4765625
+SYN-VAR (sinh lai canh),DyG-MF (mu=20%),2,0.53125
+SYN-VAR (sinh lai canh),DyG-MF (mu=20%),3,0.54296875
+SYN-VAR (sinh lai canh),DyG-MF (mu=20%),4,0.47265625
+SYN-VAR (sinh lai canh),w/o TSMF,0,0.45703125
+SYN-VAR (sinh lai canh),w/o TSMF,1,0.3984375
+SYN-VAR (sinh lai canh),w/o TSMF,2,0.46875
+SYN-VAR (sinh lai canh),w/o TSMF,3,0.48828125
+SYN-VAR (sinh lai canh),w/o TSMF,4,0.4375
+SYN-VAR (sinh lai canh),w/o BR,0,0.45703125
+SYN-VAR (sinh lai canh),w/o BR,1,0.3984375
+SYN-VAR (sinh lai canh),w/o BR,2,0.46875
+SYN-VAR (sinh lai canh),w/o BR,3,0.48828125
+SYN-VAR (sinh lai canh),w/o BR,4,0.4375
+SYN-VAR (sinh lai canh),w/o SEU,0,1.0
+SYN-VAR (sinh lai canh),w/o SEU,1,1.0
+SYN-VAR (sinh lai canh),w/o SEU,2,1.0
+SYN-VAR (sinh lai canh),w/o SEU,3,1.0
+SYN-VAR (sinh lai canh),w/o SEU,4,1.0
+SYN-VAR (sinh lai canh),SEU ngau nhien,0,0.171875
+SYN-VAR (sinh lai canh),SEU ngau nhien,1,0.1484375
+SYN-VAR (sinh lai canh),SEU ngau nhien,2,0.11328125
+SYN-VAR (sinh lai canh),SEU ngau nhien,3,0.17578125
+SYN-VAR (sinh lai canh),SEU ngau nhien,4,0.1640625
+SYN-VAR (sinh lai canh),Eq. 14 chuan hoa,0,0.73046875
+SYN-VAR (sinh lai canh),Eq. 14 chuan hoa,1,0.73046875
+SYN-VAR (sinh lai canh),Eq. 14 chuan hoa,2,0.73046875
+SYN-VAR (sinh lai canh),Eq. 14 chuan hoa,3,0.73046875
+SYN-VAR (sinh lai canh),Eq. 14 chuan hoa,4,0.73046875
 SYN-VAR (sinh lai canh),SEU so voi t-1,0,1.0
-SYN-VAR (sinh lai canh),DyG-MF,1,0.4765625
-SYN-VAR (sinh lai canh),SEU ngau nhien,1,0.22265625
 SYN-VAR (sinh lai canh),SEU so voi t-1,1,1.0
-SYN-VAR (sinh lai canh),DyG-MF,2,0.53125
-SYN-VAR (sinh lai canh),SEU ngau nhien,2,0.15234375
 SYN-VAR (sinh lai canh),SEU so voi t-1,2,1.0
-SYN-VAR (sinh lai canh),DyG-MF,3,0.54296875
-SYN-VAR (sinh lai canh),SEU ngau nhien,3,0.20703125
 SYN-VAR (sinh lai canh),SEU so voi t-1,3,1.0
-SYN-VAR (sinh lai canh),DyG-MF,4,0.47265625
-SYN-VAR (sinh lai canh),SEU ngau nhien,4,0.19921875
 SYN-VAR (sinh lai canh),SEU so voi t-1,4,1.0
+SYN-VAR (sinh lai canh),SEU biet truoc dap an,0,1.0
+SYN-VAR (sinh lai canh),SEU biet truoc dap an,1,1.0
+SYN-VAR (sinh lai canh),SEU biet truoc dap an,2,1.0
+SYN-VAR (sinh lai canh),SEU biet truoc dap an,3,1.0
+SYN-VAR (sinh lai canh),SEU biet truoc dap an,4,1.0
+SYN-VAR (sinh lai canh),BR tren toan bo C,0,0.45703125
+SYN-VAR (sinh lai canh),BR tren toan bo C,1,0.3984375
+SYN-VAR (sinh lai canh),BR tren toan bo C,2,0.46875
+SYN-VAR (sinh lai canh),BR tren toan bo C,3,0.48828125
+SYN-VAR (sinh lai canh),BR tren toan bo C,4,0.4375
+"SYN-FIX (gen_syn2, sinh lai canh)",DyG-MF,0,0.37037037037037035
+"SYN-FIX (gen_syn2, sinh lai canh)",DyG-MF,1,0.3333333333333333
+"SYN-FIX (gen_syn2, sinh lai canh)",DyG-MF,2,0.3333333333333333
+"SYN-FIX (gen_syn2, sinh lai canh)",DyG-MF,3,0.36111111111111116
+"SYN-FIX (gen_syn2, sinh lai canh)",DyG-MF,4,0.28703703703703703
+"SYN-FIX (gen_syn2, sinh lai canh)",DyG-MF (mu=20%),0,0.41666666666666674
+"SYN-FIX (gen_syn2, sinh lai canh)",DyG-MF (mu=20%),1,0.3888888888888889
+"SYN-FIX (gen_syn2, sinh lai canh)",DyG-MF (mu=20%),2,0.3611111111111111
+"SYN-FIX (gen_syn2, sinh lai canh)",DyG-MF (mu=20%),3,0.4444444444444444
+"SYN-FIX (gen_syn2, sinh lai canh)",DyG-MF (mu=20%),4,0.38888888888888895
+"SYN-FIX (gen_syn2, sinh lai canh)",w/o TSMF,0,0.37037037037037035
+"SYN-FIX (gen_syn2, sinh lai canh)",w/o TSMF,1,0.3333333333333333
+"SYN-FIX (gen_syn2, sinh lai canh)",w/o TSMF,2,0.3333333333333333
+"SYN-FIX (gen_syn2, sinh lai canh)",w/o TSMF,3,0.36111111111111116
+"SYN-FIX (gen_syn2, sinh lai canh)",w/o TSMF,4,0.28703703703703703
+"SYN-FIX (gen_syn2, sinh lai canh)",w/o BR,0,0.37037037037037035
+"SYN-FIX (gen_syn2, sinh lai canh)",w/o BR,1,0.3333333333333333
+"SYN-FIX (gen_syn2, sinh lai canh)",w/o BR,2,0.3333333333333333
+"SYN-FIX (gen_syn2, sinh lai canh)",w/o BR,3,0.36111111111111116
+"SYN-FIX (gen_syn2, sinh lai canh)",w/o BR,4,0.28703703703703703
+"SYN-FIX (gen_syn2, sinh lai canh)",w/o SEU,0,1.0
+"SYN-FIX (gen_syn2, sinh lai canh)",w/o SEU,1,1.0
+"SYN-FIX (gen_syn2, sinh lai canh)",w/o SEU,2,1.0
+"SYN-FIX (gen_syn2, sinh lai canh)",w/o SEU,3,1.0
+"SYN-FIX (gen_syn2, sinh lai canh)",w/o SEU,4,1.0
+"SYN-FIX (gen_syn2, sinh lai canh)",SEU ngau nhien,0,0.17592592592592593
+"SYN-FIX (gen_syn2, sinh lai canh)",SEU ngau nhien,1,0.14814814814814814
+"SYN-FIX (gen_syn2, sinh lai canh)",SEU ngau nhien,2,0.13888888888888887
+"SYN-FIX (gen_syn2, sinh lai canh)",SEU ngau nhien,3,0.17592592592592593
+"SYN-FIX (gen_syn2, sinh lai canh)",SEU ngau nhien,4,0.17592592592592593
+"SYN-FIX (gen_syn2, sinh lai canh)",Eq. 14 chuan hoa,0,0.7777777777777779
+"SYN-FIX (gen_syn2, sinh lai canh)",Eq. 14 chuan hoa,1,0.7685185185185186
+"SYN-FIX (gen_syn2, sinh lai canh)",Eq. 14 chuan hoa,2,0.8981481481481483
+"SYN-FIX (gen_syn2, sinh lai canh)",Eq. 14 chuan hoa,3,0.8888888888888888
+"SYN-FIX (gen_syn2, sinh lai canh)",Eq. 14 chuan hoa,4,0.8518518518518519
+"SYN-FIX (gen_syn2, sinh lai canh)",SEU so voi t-1,0,0.9907407407407407
+"SYN-FIX (gen_syn2, sinh lai canh)",SEU so voi t-1,1,0.9722222222222222
+"SYN-FIX (gen_syn2, sinh lai canh)",SEU so voi t-1,2,0.9907407407407407
+"SYN-FIX (gen_syn2, sinh lai canh)",SEU so voi t-1,3,1.0
+"SYN-FIX (gen_syn2, sinh lai canh)",SEU so voi t-1,4,0.9907407407407407
+"SYN-FIX (gen_syn2, sinh lai canh)",SEU biet truoc dap an,0,1.0
+"SYN-FIX (gen_syn2, sinh lai canh)",SEU biet truoc dap an,1,1.0
+"SYN-FIX (gen_syn2, sinh lai canh)",SEU biet truoc dap an,2,1.0
+"SYN-FIX (gen_syn2, sinh lai canh)",SEU biet truoc dap an,3,1.0
+"SYN-FIX (gen_syn2, sinh lai canh)",SEU biet truoc dap an,4,1.0
+"SYN-FIX (gen_syn2, sinh lai canh)",BR tren toan bo C,0,0.37037037037037035
+"SYN-FIX (gen_syn2, sinh lai canh)",BR tren toan bo C,1,0.3333333333333333
+"SYN-FIX (gen_syn2, sinh lai canh)",BR tren toan bo C,2,0.3333333333333333
+"SYN-FIX (gen_syn2, sinh lai canh)",BR tren toan bo C,3,0.36111111111111116
+"SYN-FIX (gen_syn2, sinh lai canh)",BR tren toan bo C,4,0.28703703703703703
