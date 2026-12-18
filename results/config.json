@@ -1,8 +1,7 @@
 {
   "r": 32,
-  "beta": 0.1,
-  "dynamic_frac": 0.16,
+  "beta": 20.0,
   "alpha": 0.1,
-  "beta_hard": 20.0,
-  "beta_birth": 0.0
+  "dynamic_frac": 0.16,
+  "br": "subset_c"
 }

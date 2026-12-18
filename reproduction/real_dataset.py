@@ -1,4 +1,4 @@
-"""Doc mang Flickr mau (Datasets/flickr_sample.csv) thanh cac snapshot cong don theo thoi gian. Khong co nhan that."""
+"""Doc mang Flickr mau (data/samples/flickr_sample.csv) thanh cac snapshot cong don theo thoi gian. Khong co nhan that."""
 import numpy as np
 import pandas as pd
 

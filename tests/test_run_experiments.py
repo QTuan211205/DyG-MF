@@ -1,14 +1,13 @@
 import numpy as np
 
-from reproduction.run_experiments import BIRTH, HARD, HARD_REGEN, METHODS, cluster_counts, params_for, seu_recall
+from reproduction.run_experiments import BIRTH, HARD, METHODS, cluster_counts, params_for, seu_recall
 
-CONFIG = {"r": 32, "beta": 20.0, "alpha": 1.0, "dynamic_frac": 0.16, "beta_hard": 0.0, "beta_birth": 1.0}
+CONFIG = {"r": 32, "beta": 20.0, "alpha": 0.1, "dynamic_frac": 0.16, "br": "subset_c"}
 
 
-def test_each_dataset_gets_its_own_beta():
-    assert params_for(CONFIG, "SYN-FIX") == {"r": 32, "beta": 20.0, "alpha": 1.0, "dynamic_frac": 0.16}
-    assert params_for(CONFIG, HARD)["beta"] == params_for(CONFIG, HARD_REGEN)["beta"] == 0.0
-    assert params_for(CONFIG, BIRTH)["beta"] == 1.0 and params_for(CONFIG, BIRTH)["n_subsets"] == 10
+def test_every_dataset_uses_the_same_parameters():
+    assert params_for(CONFIG, "SYN-FIX") == params_for(CONFIG, HARD) == CONFIG
+    assert params_for(CONFIG, BIRTH) == {**CONFIG, "n_subsets": 10}
 
 
 def test_main_method_is_the_paper_setting():

@@ -63,3 +63,13 @@ def evaluate_clustering(y_true, y_pred):
         "ARI": float(adjusted_rand_score(y_true, y_pred)),
         "MacroF1": float(compute_best_mapping_f1(y_true, y_pred)),
     }
+
+
+def seu_recall(dynamic, truth):
+    """Ti le nut doi cum (ke ca landmark va nut moi co nhan) nam trong tap nut dong, trung binh tren cac buoc co nut doi cum."""
+    hits = []
+    for t in range(1, len(truth)):
+        moved = np.where((truth[t] != truth[t - 1]) & (truth[t] >= 0))[0]
+        if len(moved):
+            hits.append(np.isin(moved, dynamic[t]).mean())
+    return float(np.mean(hits))

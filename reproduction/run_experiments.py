@@ -1,7 +1,7 @@
 """
 Chay lai cac thi nghiem DyG-MF.
 
-    python reproduction/run_experiments.py --tune   # chinh r, beta, alpha tren seed validation, ghi results/config.json
+    python reproduction/run_experiments.py --tune   # chon r tren seed validation (tune.py), ghi results/config.json
     python reproduction/run_experiments.py          # dung config da khoa, chay tren seed test, ghi CSV va bao cao
 """
 import argparse
@@ -19,18 +19,17 @@ sys.path.insert(0, str(ROOT))
 import numpy as np
 import pandas as pd
 
+from reproduction import runlog
 from reproduction.dataset import generate_syn_fix, generate_syn_var, load_birthdeath
 from reproduction.dygmf import DyGMF
-from reproduction.metrics import evaluate_clustering
+from reproduction.metrics import evaluate_clustering, seu_recall
 from reproduction.models import StandardMF, on_connected, spectral_clustering
 from reproduction.report import write_report
+from reproduction.tune import tune
 
 RESULTS = ROOT / "results"
-VALIDATION_SEEDS = (100, 101, 102)
 TEST_SEEDS = (0, 1, 2, 3, 4)
 N_JOBS = min(os.cpu_count() or 1, 6)
-DYNAMIC_FRAC = 0.16  # gia tri paper chon; dau tren cua khoang 16-20% la mot dong rieng trong bao cao
-GRID = {"r": (8, 16, 32), "beta": (0.1, 1.0, 20.0, 100.0), "alpha": (0.1, 1.0, 10.0), "beta_other": (0.0, 0.1, 1.0, 20.0, 100.0)}
 HARD = "SYN-FIX (gen_syn2)"
 HARD_REGEN = "SYN-FIX (gen_syn2, sinh lai canh)"  # dung thiet lap SYN-FIX cua Tuan
 BIRTH = "Birth-Death"
@@ -44,6 +43,14 @@ DATASETS = {
     "SYN-FIX (sinh lai canh)": lambda s: generate_syn_fix(s),
     "SYN-VAR (sinh lai canh)": lambda s: generate_syn_var(s),
     HARD_REGEN: lambda s: generate_syn_fix(s, "gen_syn2"),
+}
+# Nguon va cach sinh/cat tung bo, ghi vao results/runs.csv. Doi DATASETS thi doi ca o day.
+KEEP, REGEN = "giu canh cua nut khong doi cum", "sinh lai moi canh o moi snapshot"
+NEWMAN, GEN_SYN2 = "tu sinh, Appendix C", "tu sinh, theo gen_syn2.m"
+DATA_NOTES = {
+    "SYN-FIX": (NEWMAN, KEEP), "SYN-VAR": (NEWMAN, KEEP), HARD: (GEN_SYN2, KEEP),
+    "SYN-FIX (sinh lai canh)": (NEWMAN, REGEN), "SYN-VAR (sinh lai canh)": (NEWMAN, REGEN), HARD_REGEN: (GEN_SYN2, REGEN),
+    BIRTH: ("mau cat tu ban 100K cua tac gia", None),  # cach cat doc tu file di kem mau
 }
 # Ten trong bao cao -> tham so khac voi cau hinh chinh.
 METHODS = {
@@ -61,13 +68,12 @@ METHODS = {
 
 
 def params_for(config, dataset):
-    """Tham so DyGMF cho mot dataset: gen_syn2 va Birth-Death dung beta rieng, Birth-Death chia 10 tap con."""
-    params = {k: v for k, v in config.items() if k not in ("beta_hard", "beta_birth")}
-    if dataset in (HARD, HARD_REGEN):
-        return {**params, "beta": config["beta_hard"]}
-    if dataset == BIRTH:
-        return {**params, "beta": config["beta_birth"], "n_subsets": BIRTH_SUBSETS}
-    return params
+    """Tham so DyGMF cho mot dataset: moi bo dung chung cau hinh, rieng Birth-Death chia 10 tap con."""
+    return {**config, "n_subsets": BIRTH_SUBSETS} if dataset == BIRTH else dict(config)
+
+
+def model_for(config, dataset, method, seed=0):
+    return DyGMF(seed=seed, **{**params_for(config, dataset), **METHODS[method]})
 
 
 def parallel(function, jobs):
@@ -86,55 +92,9 @@ def score_run(labels, truth, times=None, **info):
             for t, (y, p, s) in enumerate(zip(truth, labels, times))]
 
 
-def seu_recall(dynamic, truth):
-    """Ti le nut doi cum (ke ca landmark va nut moi co nhan) nam trong tap nut dong, trung binh tren cac buoc co nut doi cum."""
-    hits = []
-    for t in range(1, len(truth)):
-        moved = np.where((truth[t] != truth[t - 1]) & (truth[t] >= 0))[0]
-        if len(moved):
-            hits.append(np.isin(moved, dynamic[t]).mean())
-    return float(np.mean(hits))
-
-
-def _validation_nmi(dataset, seed, params, snapshots=None):
-    graphs, truth = DATASETS[dataset](seed)
-    graphs, truth = graphs[:snapshots], truth[:snapshots]
-    labels = DyGMF(seed=seed, **params).fit_predict(graphs, cluster_counts(truth))["labels"]
-    return float(np.mean([evaluate_clustering(y, p)["NMI"] for y, p in zip(truth, labels)]))
-
-
-def _grid_search(datasets, grid, snapshots=None):
-    """NMI trung binh tren dataset va seed validation; hoa thi lay cau hinh dung truoc. Tra ve (cau hinh tot nhat, cac dong bang)."""
-    jobs = [(d, s, p, snapshots) for p in grid for d in datasets for s in VALIDATION_SEEDS]
-    scores = np.array(parallel(_validation_nmi, jobs)).reshape(len(grid), -1).mean(axis=1)
-    rows = [{"Dataset": " + ".join(datasets), **p, "Validation_NMI": v} for p, v in zip(grid, scores)]
-    return grid[int(np.argmax(scores))], rows
-
-
-def tune():
-    base = {"dynamic_frac": DYNAMIC_FRAC}
-    main = ("SYN-FIX", "SYN-VAR")
-    best, rows = _grid_search(main, [{"variant": "full", "r": r, "beta": b, **base} for r in GRID["r"] for b in GRID["beta"]])
-    best, more = _grid_search(main, [{**best, "variant": "no_seu", "alpha": a} for a in GRID["alpha"]])
-    rows += more
-    config = {k: v for k, v in best.items() if k != "variant"}
-    # gen_syn2: chi chon lai beta, tren ban w/o SEU de loi chon nut khong lan vao.
-    hard, more = _grid_search((HARD,), [{**config, "variant": "no_seu", "beta": b} for b in GRID["beta_other"]])
-    rows += more
-    # Birth-Death chi co mot do thi: chon beta tren snapshot dau tien nhu Sec. 5.5 cua paper (chua dung den SEU).
-    birth, more = _grid_search((BIRTH,), [{**config, "variant": "full", "n_subsets": BIRTH_SUBSETS, "beta": b} for b in GRID["beta_other"]], 1)
-    rows += more
-    config = {**config, "beta_hard": hard["beta"], "beta_birth": birth["beta"]}
-    table = pd.DataFrame(rows)
-    table.to_csv(RESULTS / "tuning.csv", index=False)
-    (RESULTS / "config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
-    print(table.to_string(index=False))
-    print("[KHOA] results/config.json:", config)
-
-
 def _ablation_job(dataset, method, seed, config):
     graphs, truth = DATASETS[dataset](seed)
-    out = DyGMF(seed=seed, **{**params_for(config, dataset), **METHODS[method]}).fit_predict(graphs, cluster_counts(truth), truth)
+    out = model_for(config, dataset, method, seed).fit_predict(graphs, cluster_counts(truth), truth)
     rows = score_run(out["labels"], truth, out["times"], Dataset=dataset, Method=method, Seed=seed)
     return rows, {"Dataset": dataset, "Method": method, "Seed": seed, "Recall": seu_recall(out["dynamic"], truth)}
 
@@ -221,13 +181,32 @@ def experiment_sensitivity(config):
     return pd.DataFrame(rows)
 
 
+def log_run(config, ours, baselines, version=None, note="", path=runlog.RUNS):
+    """Ghi lan chay vao results/runs.csv: version, du lieu, tham so va diem cua tung dataset x phuong phap."""
+    where = runlog.environment()
+    rows = []
+    for dataset in dict.fromkeys(ours["Dataset"]):
+        seeds = (0,) if dataset == BIRTH else TEST_SEEDS
+        source, split = DATA_NOTES[dataset]
+        data = runlog.describe_data([DATASETS[dataset](s) for s in seeds], dataset, source, split or runlog.birthdeath_split(),
+                                    "co dinh" if dataset == BIRTH else " ".join(map(str, seeds)))
+        for table, described in ((ours, True), (baselines, False)):
+            for method, group in table[table["Dataset"] == dataset].groupby("Method", sort=False):
+                model = runlog.describe_model(model_for(config, dataset, method)) if described else {"Variant": "moc so sanh"}
+                rows.append({"Version": version or where["Commit"], **where, **data, "Method": method, **model,
+                             **runlog.summarize(group), "Note": note})
+    runlog.append(rows, path)
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--tune", action="store_true", help="chinh tham so tren seed validation roi dung")
+    parser.add_argument("--tune", action="store_true", help="chon r tren seed validation roi dung")
+    parser.add_argument("--version", help="ten version ghi vao results/runs.csv (mac dinh: commit hien tai)")
+    parser.add_argument("--note", default="", help="ghi chu cho lan chay nay")
     args = parser.parse_args()
     RESULTS.mkdir(exist_ok=True)
     if args.tune:
-        return tune()
+        return tune({name: DATASETS[name] for name in ("SYN-FIX", "SYN-VAR", HARD)}, RESULTS, N_JOBS)
 
     config = json.loads((RESULTS / "config.json").read_text(encoding="utf-8"))
     print("Cau hinh da khoa:", config)
@@ -238,11 +217,12 @@ def main():
     baselines.to_csv(RESULTS / "exp2_mf_comparison.csv", index=False)
     ours.to_csv(RESULTS / "exp3_ablation_seu.csv", index=False)
     recall.to_csv(RESULTS / "exp3_seu_recall.csv", index=False)
+    log_run(config, ours, baselines, args.version, args.note)
     experiment_scaling(config).to_csv(RESULTS / "exp2_scaling.csv", index=False)
     experiment_sensitivity(config).to_csv(RESULTS / "exp3_sensitivity.csv", index=False)
     experiment_tsmf_only(config).to_csv(RESULTS / "exp2_tsmf_only.csv", index=False)
     write_report(RESULTS)
-    print("[HOAN TAT] results/summary_report.md")
+    print("[HOAN TAT] results/summary_report.md, da ghi them vao results/runs.csv")
 
 
 if __name__ == "__main__":

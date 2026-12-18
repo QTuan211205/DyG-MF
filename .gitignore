@@ -4,8 +4,8 @@ __pycache__/
 *$py.class
 
 # Large Datasets (> 100MB exceeds GitHub limit)
-Datasets/edges.csv
-Datasets/nodes.csv
+data/samples/edges.csv
+data/samples/nodes.csv
 
 # Jupyter Notebook checkpoints
 .ipynb_checkpoints/

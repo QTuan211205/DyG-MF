@@ -3,6 +3,23 @@ The source code demo for one under-review paper.
 
 
 
+## Repository Layout
+
+This copy of the authors' repository also holds a Python reproduction.
+
+| Folder | Content |
+|---|---|
+| `matlab/` | Authors' MATLAB code (`Algorithm/`, `Initialization/`, `Baselines/`), with a few files added by us |
+| `data/birthdeath_100k/` | Authors' Birth-Death data, 100K nodes (formerly `Dirth-Death/`) |
+| `data/samples/` | Small samples cut by us from Birth-Death and Flickr |
+| `reproduction/` | Our Python implementation and experiments |
+| `scripts/` | Data preparation and notebook sync |
+| `notebooks/` | Kaggle notebook |
+| `tests/` | Unit tests for `reproduction/` |
+| `results/` | Outputs of the experiments |
+| `docs/` | Confirmed findings, design notes and plans |
+| `presentation/` | Slides |
+
 ## Environments
 
 ```
@@ -113,11 +130,11 @@ And we use a multiple t-test with Benjamini-Hochberg correction to evaluate whet
 
 DyG-MF for the first timestep:
 
-Run `Algorithm/esP.m`
+Run `matlab/Algorithm/esP.m`
 
 From the second timestep, our DyG-MF method:
 
-Run `Algorithm/dyesP.m`
+Run `matlab/Algorithm/dyesP.m`
 
 
 ## Future

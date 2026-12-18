@@ -22,7 +22,7 @@ def _sample_graph(labels, rng, level):
         upper = np.triu(rng.random((n, n)) < prob, 1)
         A = upper | upper.T
     elif level == "gen_syn2":
-        # Dung hanh vi cua Baselines/DYNMOGA/gen_syn2.m voi z=3, avgDegree=16: W = W + W'.
+        # Dung hanh vi cua matlab/Baselines/DYNMOGA/gen_syn2.m voi z=3, avgDegree=16: W = W + W'.
         size = n // 4
         p_out = 3.0 / (n * 0.75)
         p_in = (16 / 2 - p_out * 3 * size) / (size - 1)
@@ -87,9 +87,9 @@ def generate_syn_var(seed, n=256, level="newman", edges="regen"):
 
 
 @lru_cache(maxsize=1)
-def load_birthdeath(folder=Path(__file__).resolve().parents[1] / "Datasets"):
+def load_birthdeath(folder=Path(__file__).resolve().parents[1] / "data" / "samples"):
     """
-    Tap con Birth-Death do prepare_birthdeath.py cua Tuan trich ra: 2394 nut, 10 snapshot, canh co san trong du lieu.
+    Tap con Birth-Death do scripts/prepare_birthdeath.py cua Tuan trich ra: 2394 nut, 10 snapshot, canh co san trong du lieu.
     Nhan -1: nut khong ton tai hoac khong thuoc cong dong duoc chon o thoi diem do (bo qua khi cham diem).
     """
     edges = pd.read_csv(Path(folder) / "birthdeath_sample_edges.csv")

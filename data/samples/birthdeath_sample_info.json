@@ -1,0 +1,19 @@
+{
+  "source": "data/birthdeath_100k",
+  "n_pairs": 3,
+  "n_stable": 4,
+  "seed": 0,
+  "nodes": 2394,
+  "selected": [
+    "M453",
+    "M470",
+    "M314",
+    "M504",
+    "M503",
+    "M505",
+    "M22",
+    "M327",
+    "M479",
+    "M382"
+  ]
+}

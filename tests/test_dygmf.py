@@ -5,6 +5,7 @@ from sklearn.metrics import normalized_mutual_info_score as nmi
 from reproduction import dygmf
 from reproduction.dataset import generate_syn_fix, generate_syn_var
 from reproduction.dygmf import DyGMF, biclustering, project_simplex, quadratic_gradient, read_clusters
+from reproduction.landmarks import dynamic_scores, select_landmarks, top_dynamic
 from reproduction.models import compute_ppmi
 
 
@@ -169,3 +170,69 @@ def test_nodes_without_edges_are_skipped():
             assert np.array_equal(out["C"][t][gone], out["C"][0][gone])
             if variant == "full":
                 assert len(out["dynamic"][t]) == 16 and len(out["landmarks"][t]) == 50
+
+
+def test_subset_c_regularizes_only_nodes_outside_the_landmarks():
+    # Mot tap con, landmark khong co BR: chi nut ngoai landmark bi anh huong.
+    graphs, _ = generate_syn_fix(100, T=2)
+    out = DyGMF(seed=0, beta=100.0, br="subset_c").fit_predict(graphs, [4, 4])
+    none = DyGMF(seed=0, variant="no_br").fit_predict(graphs, [4, 4])
+    marks = out["landmarks"][0]
+    others = np.setdiff1d(np.arange(128), marks)
+    assert np.allclose(out["C"][0][marks], none["C"][0][marks]) and not np.allclose(out["C"][0][others], none["C"][0][others])
+    assert np.allclose(out["C"][1].sum(axis=1), 1) and (out["C"][1] >= 0).all()
+
+
+def test_integer_graphs_give_the_same_result():
+    graphs, _ = generate_syn_fix(100, T=3)
+    a = DyGMF(seed=0).fit_predict(graphs, [4] * 3)
+    b = DyGMF(seed=0).fit_predict([A.astype(np.uint8) for A in graphs], [4] * 3)
+    assert all(np.array_equal(x, y) for x, y in zip(a["labels"], b["labels"])) and np.allclose(a["C"][2], b["C"][2])
+
+
+def test_float32_stays_float32_and_gives_the_same_clusters():
+    graphs, truth = generate_syn_fix(100, T=3, edges="keep")
+    for variant in ("full", "no_seu"):
+        a, b = (DyGMF(seed=0, r=32, n_subsets=2, br="subset_c", variant=variant, dtype=d).fit_predict(graphs, [4] * 3) for d in (np.float64, np.float32))
+        assert b["C"][2].dtype == b["H"][2].dtype == np.float32
+        assert all(nmi(x, y) > 0.95 for x, y in zip(a["labels"], b["labels"]))
+
+
+def test_largest_eigenvalue_is_a_safe_bound_on_large_matrices():
+    K = np.random.default_rng(0).random((1600, 60))
+    S = K @ K.T
+    top = np.linalg.eigvalsh(S)[-1]
+    assert top <= dygmf._largest_eigenvalue(S) <= 1.02 * top
+
+
+def test_compact_start_has_low_rank_until_dynamic_landmarks_restart():
+    graphs, truth = generate_syn_var(100, edges="keep")
+    ks = [len(np.unique(y)) for y in truth]
+    out = DyGMF(r=16, beta=0.0, init="compact", variant="oracle_seu").fit_predict(graphs[:3], ks[:3], truth)
+    assert np.ptp(out["C"][0][:, ks[0]:], axis=1).max() < 1e-12  # cac cot du giong het nhau
+    assert np.linalg.matrix_rank(out["C"][0]) <= ks[0] + 1 < np.linalg.matrix_rank(out["C"][1])
+    assert np.allclose(out["C"][1].sum(axis=1), 1)
+
+
+def test_restart_changes_only_the_given_nodes(fix):
+    model = DyGMF(r=8, init="compact")
+    model.rng = np.random.default_rng(0)
+    C, H = np.full((6, 8), 1 / 8), np.ones((8, 6))
+    C2, H2 = model._restart(C, H, np.array([1, 4]), 1.0)
+    changed = np.array([False, True, False, False, True, False])
+    assert ((C2 != C).any(axis=1) == changed).all() and ((H2 != H).any(axis=0) == changed).all()
+    assert np.allclose(C2.sum(axis=1), 1) and (C == 1 / 8).all()
+
+
+def test_ppmi_space_scores_the_ppmi_matrices(fix):
+    graphs, _, _ = fix
+    out = DyGMF(r=8, beta=0.0, seu_space="ppmi").fit_predict(graphs[:3], [4] * 3)
+    M = [compute_ppmi(A) for A in graphs[:3]]
+    parts = [select_landmarks(M[t], M[t - 1] if t else None, 4, 64)[1] for t in range(3)]
+    assert (out["dynamic"][1] == top_dynamic(dynamic_scores(M, parts, 1), 0.16)).all()
+
+
+def test_bad_options_are_rejected():
+    for bad in ({"seu_space": "x"}, {"init": "x"}, {"readout": "x"}, {"init": "compact", "variant": "no_seu"}):
+        with pytest.raises(ValueError):
+            DyGMF(**bad)

@@ -1,13 +1,13 @@
 """
-Dong bo kaggle_dygmf_reproduction.ipynb voi ma nguon: moi o `%%writefile <file>` duoc ghi lai tu <file> trong repo.
+Dong bo notebooks/kaggle_dygmf_reproduction.ipynb voi ma nguon: moi o `%%writefile <file>` duoc ghi lai tu <file> trong repo.
 
-    python make_notebook.py
+    python scripts/make_notebook.py
 """
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-NOTEBOOK = ROOT / "kaggle_dygmf_reproduction.ipynb"
+ROOT = Path(__file__).resolve().parents[1]
+NOTEBOOK = ROOT / "notebooks" / "kaggle_dygmf_reproduction.ipynb"
 
 
 def main():

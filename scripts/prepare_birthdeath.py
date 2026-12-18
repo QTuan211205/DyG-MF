@@ -1,5 +1,5 @@
 """
-Trich mot tap con nho cua bo Birth-Death (thu muc Dirth-Death/, 100K nut, 10 snapshot)
+Trich mot tap con nho cua bo Birth-Death (thu muc data/birthdeath_100k/, 100K nut, 10 snapshot)
 de chay duoc voi ma tran day du n x n.
 
 Cach chon (giu nguyen su kien sinh/chet cong dong cua bo goc):
@@ -13,15 +13,21 @@ Cach chon (giu nguyen su kien sinh/chet cong dong cua bo goc):
      / dang o cong dong khong duoc chon (bi bo qua khi danh gia).
   5. Canh o thoi diem t = do thi con cam sinh tren tap nut.
 
-Dau ra: Datasets/birthdeath_sample_edges.csv (t,u,v) va Datasets/birthdeath_sample_labels.csv
+Dau ra: data/samples/birthdeath_sample_edges.csv (t,u,v) va data/samples/birthdeath_sample_labels.csv,
+kem data/samples/birthdeath_sample_info.json ghi lai cach cat (results/runs.csv doc file nay).
+
+Mau 2394 nut dang co trong repo duoc cat voi seed=0. Chay script voi seed mac dinh hien tai (42) se ghi de bang mot mau khac
+(2446 nut), khi do phai chay lai moi thi nghiem Birth-Death.
 """
 import os
+import json
 import collections
 import numpy as np
 import pandas as pd
 
-SRC_DIR = "Dirth-Death"
-OUT_DIR = "Datasets"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC_DIR = os.path.join(ROOT, "data", "birthdeath_100k")
+OUT_DIR = os.path.join(ROOT, "data", "samples")
 T = 10
 
 
@@ -41,7 +47,7 @@ def read_comms(t):
     return [set(map(int, l.split())) for l in open(path) if l.strip()]
 
 
-def main(n_pairs=3, n_stable=4, seed=0):
+def main(n_pairs=3, n_stable=4, seed=42):
     tl = read_timeline(os.path.join(SRC_DIR, "birthdeath.timeline"))
     comms = {t: read_comms(t) for t in range(1, T + 1)}
 
@@ -105,6 +111,9 @@ def main(n_pairs=3, n_stable=4, seed=0):
     lab.insert(0, "orig_id", nodes)
     lab.insert(0, "node", np.arange(n))
     lab.to_csv(os.path.join(OUT_DIR, "birthdeath_sample_labels.csv"), index=False)
+    info = {"source": "data/birthdeath_100k", "n_pairs": n_pairs, "n_stable": n_stable, "seed": seed, "nodes": n, "selected": [str(m) for m in selected]}
+    with open(os.path.join(OUT_DIR, "birthdeath_sample_info.json"), "w", encoding="utf-8") as f:
+        json.dump(info, f, indent=2)
     print(f"Da luu tap con: {n} nut, {len(selected)} cong dong.")
 
 

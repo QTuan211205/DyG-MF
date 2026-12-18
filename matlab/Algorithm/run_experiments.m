@@ -31,7 +31,7 @@ if exist('gen_syn2', 'file')
     [nbCluster, fname] = gen_syn2(T, z, nbChange, 42, blogSize, avgDegree);
     load(fname);
 else
-    error('gen_syn2.m not found. Ensure Baselines/DYNMOGA is in path.');
+    error('gen_syn2.m not found. Ensure matlab/Baselines/DYNMOGA is in path.');
 end
 
 %% 2. Experiment 1: DyG-MF Reproduction

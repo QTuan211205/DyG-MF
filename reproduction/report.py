@@ -18,9 +18,9 @@ CHOICES = [
     ("So cum", "Elbow", "Dung so cum that cho moi phuong phap"),
     ("Cong thuc tam Eq. 7", "He so khong khop Eq. 6", "Dung nghiem dung cua Eq. 6"),
     ("Cua so PMI", "Sec. 3 ung voi 1, dyesP.m goi 2", "Dung 2; do nhay voi 1 o muc 4"),
-    ("r, beta", "r=1000, beta=20 (do thi 30 nghin nut)", "Chon tren seed validation 100-102; gen_syn2 va Birth-Death chon beta rieng"),
+    ("r", "1000 (do thi 30 nghin nut)", "Chon trong 32, 64, 128 tren seed validation 100-102"),
     ("alpha", "Paper khong ghi", "Chon tren seed validation 100-102"),
-    ("BR", "Tung tap con (Eq. 13); khong dinh nghia ro S^i", "Do thi nut-landmark P^i cua tung tap con, giong dyesP.m; landmark khong co BR"),
+    ("BR", "Tung tap con (Eq. 13); khong dinh nghia ro S^i", "C^i cua tung tap con (Theorem 2-3), ca nut dong lan nut tinh; landmark khong co BR"),
     ("So tap con s", "1 cho SYN, 50 cho do thi lon", "1 cho SYN, 10 cho Birth-Death"),
     ("Nut khong co canh", "Paper khong ghi", "Khong tinh vao landmark va ngan sach nut dong, giu embedding cu"),
 ]
@@ -65,9 +65,9 @@ def write_report(results):
     datasets = list(dict.fromkeys(ours["Dataset"]))
     L = ["# BAO CAO KET QUA CAI DAT LAI DyG-MF", "",
          "**Bai bao:** *Revisiting Dynamic Graph Clustering via Matrix Factorization* (WWW '25 / arXiv:2502.06117)", "",
-         f"**Cau hinh da khoa:** r={config['r']}, beta={config['beta']:g}, alpha={config['alpha']:g}, nut dong {config['dynamic_frac']:.0%}; "
-         f"beta={config['beta_hard']:g} cho gen_syn2, beta={config['beta_birth']:g} cho Birth-Death. Chon tren seed validation 100-102 "
-         "(Birth-Death: snapshot dau tien). Ket qua duoi day la seed test 0-4, thang 0-100, trung binh +/- do lech chuan giua cac seed.", "",
+         f"**Cau hinh da khoa:** r={config['r']}, beta={config['beta']:g}, alpha={config['alpha']:g}, nut dong {config['dynamic_frac']:.0%}, "
+         f"BR `{config['br']}`, dung chung cho moi bo. beta va ti le nut dong theo paper; r chon tren seed validation 100-102. "
+         "Ket qua duoi day la seed test 0-4, thang 0-100, trung binh +/- do lech chuan giua cac seed.", "",
          "Ban gop hai cach cai dat cua nhom: BR theo tung tap con va du lieu Birth-Death lay tu ban cua Tuan. "
          "`DyG-MF` dung dung 16% nut dong nhu paper; `DyG-MF (mu=20%)` la dau tren cua khoang 16-20% paper cho la tot nhat. "
          "Cach sinh canh SYN (giu canh cua nut khong doi cum) duoc chon SAU khi thay ket qua tren validation, roi xac nhan tren seed 200-209 "
@@ -91,7 +91,8 @@ def write_report(results):
     L += ["### TSMF rieng so voi MF toan ma tran", "",
           "Cung ham muc tieu va cach giai, tat SEU, BR va lam muot; chi khac buoc chia khoi. NMI tren seed test:", ""]
     mean, std = _per_seed(tsmf, ["Dataset", "Method"])
-    quality = _fmt(mean["NMI"], std["NMI"]).unstack(sort=False)
+    # Khong dung unstack(sort=False): pandas tren Kaggle co the gan sai nhan hang va cot.
+    quality = _fmt(mean["NMI"], std["NMI"]).unstack().loc[list(dict.fromkeys(tsmf["Dataset"])), list(dict.fromkeys(tsmf["Method"]))]
     L += [_table(quality.reset_index()), ""]
     speed_file = results / "hypotheses" / "speed.csv"
     if speed_file.exists():
@@ -115,16 +116,9 @@ def write_report(results):
     L += ["## 4. Do nhay", "", "Khong dung de chon cau hinh.", ""]
     mean, std = _per_seed(sens, ["Dataset", "Setting"])
     L += [_table(pd.DataFrame({c: _fmt(mean[c], std[c]) for c in ("NMI", "NF1", "Recall")}).reset_index()), ""]
-    full = tuning[(tuning["variant"] == "full") & (tuning["Dataset"] == "SYN-FIX + SYN-VAR")]["Validation_NMI"]
-    L += [f"Tren validation, NMI cua {len(full)} cau hinh (r, beta) nam trong khoang {full.min() * 100:.1f} - {full.max() * 100:.1f}.", ""]
-
-    for name, title in (("SYN-FIX (gen_syn2)", "gen_syn2 (w/o SEU)"), ("Birth-Death", "Birth-Death (snapshot dau tien)")):
-        grid = tuning[tuning["Dataset"] == name]
-        grid = pd.DataFrame({"beta": grid["beta"].map("{:g}".format), "NMI validation": (grid["Validation_NMI"] * 100).map("{:.1f}".format)})
-        L += [f"### beta cho {title}", "", _table(grid), ""]
-    for key, name in (("beta_hard", "gen_syn2"), ("beta_birth", "Birth-Death")):
-        if config[key] == 0:
-            L += [f"beta duoc chon cho {name} la 0, nen o do `DyG-MF` va `w/o BR` la mot.", ""]
+    mean = tuning.groupby(["Setup", "r", "Method", "Dataset"], sort=False)["NMI"].mean().unstack()[list(dict.fromkeys(tuning["Dataset"]))] * 100
+    L += ["### Chon r va anh huong cua BR tren validation", "", "NMI, seed 100-102. Chi cac dong `chon r` cua DyG-MF tren SYN-FIX va SYN-VAR dung de chon.", "",
+          _table(mean.map("{:.1f}".format).reset_index()), ""]
 
     L += ["## 5. Cho paper khong ro va lua chon cua nhom", "", _table(pd.DataFrame(CHOICES, columns=["Cho", "Paper", "Lua chon"])), ""]
     L += ["## 6. Gioi han", "",
