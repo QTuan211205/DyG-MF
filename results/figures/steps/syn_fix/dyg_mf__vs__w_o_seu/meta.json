@@ -1,0 +1,40 @@
+{
+  "dataset": "SYN-FIX",
+  "method": "DyG-MF",
+  "compare": "w/o SEU",
+  "seed": 0,
+  "t": 4,
+  "t_reason": "t = 4 co nhieu nut doi cum bi bo sot nhat: 2 nut",
+  "params": {
+    "seu_space": "adj",
+    "init": "dense",
+    "readout": "spectral",
+    "br": "subset_c",
+    "r": 32,
+    "alpha": 0.1,
+    "lam": 0.2,
+    "beta": 20.0,
+    "landmark_frac": 0.5,
+    "dynamic_frac": 0.16,
+    "n_subsets": 1,
+    "n_iter": 50,
+    "inner_steps": 5,
+    "window": 2,
+    "variant": "full",
+    "seed": 0,
+    "dtype": "float64",
+    "seu_window": [
+      -1,
+      0,
+      1
+    ],
+    "seu_structure": true
+  },
+  "traced_nodes": [
+    57,
+    88
+  ],
+  "commit": "bb050e2+",
+  "run_seconds": 3.53,
+  "skipped": {}
+}
