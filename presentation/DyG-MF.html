@@ -272,6 +272,20 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .sm thead th{font-size:16.5px;padding:9px 10px}
 .sm.tight tbody td{padding:6px 10px}
 .sm tr.grp td{background:var(--grp)}
+.sm tr.me td{color:var(--acc);font-weight:700;background:var(--acc-bg)}
+.sm.compact thead th{font-size:15px;padding:7px 8px}
+.sm.compact tbody td{font-size:16px;padding:7px 8px}
+.dt.w7i{grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);gap:24px}
+.c7j{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:24px;align-items:start}
+.mini2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.mini2 .stat{padding:12px 16px}
+.mini2 .stat .big{font-size:30px;white-space:nowrap}
+.mini2 .stat p{font-size:15px;margin-top:5px;line-height:1.3}
+.sum2{margin-top:18px}
+.sum2 .card{padding:16px 20px;font-size:17.5px;line-height:1.36}
+.sum2 .card h3{font-size:20px;margin-bottom:8px}
+.sum2 .card li{margin:7px 0}
+.tbl-cap{font-size:14px;color:var(--mute);margin:6px 0 0;line-height:1.3}
 .tt{margin-bottom:20px}
 .obs{padding:14px 22px;font-size:18px}
 .obs li{margin:6px 0}
@@ -308,7 +322,7 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
    <button data-go="5">Related Works</button>
    <button data-go="8">Model</button>
    <button data-go="10">Thực nghiệm</button>
-   <button data-go="18">Kết luận</button>
+   <button data-go="20">Kết luận</button>
   </nav>
   <div class="src">Li et al. · ACM Web Conference (WWW '25) · arXiv:2502.06117</div>
  </div>
@@ -759,46 +773,103 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
  </div>
 </section>
 
-<!-- ============ 7g CHẠY THỬ CỦA NHÓM: NMI THEO SNAPSHOT ============ -->
-<section class="slide" aria-label="Chạy thử của nhóm: NMI theo snapshot">
+<!-- ============ 7g TÁI LẬP CỦA NHÓM: NMI VÀ CHẨN ĐOÁN SEU ============ -->
+<section class="slide" aria-label="Tái lập của nhóm: NMI và chẩn đoán SEU">
  <div class="in">
-  <header class="hd"><div class="num sub">7g</div><h2>Chạy thử của nhóm: NMI theo snapshot</h2></header>
-  <p class="lead"><b>Kết quả chạy của nhóm</b> trên SYN-FIX (128 nút), SYN-VAR (256 nút), trung bình 5 seed; không phải số trong paper</p>
+  <header class="hd"><div class="num sub">7g</div><h2>Tái lập của nhóm: NMI và chẩn đoán SEU</h2></header>
+  <p class="lead"><b>Tái lập sát paper (v4-merge)</b> trên SYN-FIX, SYN-VAR (giữ cạnh) và mẫu Birth-Death, 5 seed test (0–4)</p>
   <div class="bd">
    <div class="r2">
     <div>
-     <div class="chh"><b>NMI theo snapshot</b> · trục X: snapshot, trục Y: NMI (thang 0–100, bắt đầu từ 40)</div>
-     <div class="lgd"><span><i class="sl" style="border-color:#0284C7"></i>SYN-FIX</span><span><i class="sl" style="border-color:#16A34A"></i>SYN-VAR</span><span><i class="sl dash" style="border-color:#6B7785"></i>nét đứt: w/o SEU</span></div>
-     <svg class="ch" viewBox="0 0 780 440" width="745" height="420" role="img" aria-label="NMI theo snapshot của DyG-MF và bản bỏ SEU trên SYN-FIX, SYN-VAR"><line x1="46" x2="726" y1="410.0" y2="410.0" stroke="#E2E8F0"/><text x="38" y="414.5" text-anchor="end" class="tk">40</text><line x1="46" x2="726" y1="344.3" y2="344.3" stroke="#E2E8F0"/><text x="38" y="348.8" text-anchor="end" class="tk">50</text><line x1="46" x2="726" y1="278.7" y2="278.7" stroke="#E2E8F0"/><text x="38" y="283.2" text-anchor="end" class="tk">60</text><line x1="46" x2="726" y1="213.0" y2="213.0" stroke="#E2E8F0"/><text x="38" y="217.5" text-anchor="end" class="tk">70</text><line x1="46" x2="726" y1="147.3" y2="147.3" stroke="#E2E8F0"/><text x="38" y="151.8" text-anchor="end" class="tk">80</text><line x1="46" x2="726" y1="81.7" y2="81.7" stroke="#E2E8F0"/><text x="38" y="86.2" text-anchor="end" class="tk">90</text><line x1="46" x2="726" y1="16.0" y2="16.0" stroke="#E2E8F0"/><text x="38" y="20.5" text-anchor="end" class="tk">100</text><text x="46.0" y="432" text-anchor="middle" class="xl">0</text><text x="121.6" y="432" text-anchor="middle" class="xl">1</text><text x="197.1" y="432" text-anchor="middle" class="xl">2</text><text x="272.7" y="432" text-anchor="middle" class="xl">3</text><text x="348.2" y="432" text-anchor="middle" class="xl">4</text><text x="423.8" y="432" text-anchor="middle" class="xl">5</text><text x="499.3" y="432" text-anchor="middle" class="xl">6</text><text x="574.9" y="432" text-anchor="middle" class="xl">7</text><text x="650.4" y="432" text-anchor="middle" class="xl">8</text><text x="726.0" y="432" text-anchor="middle" class="xl">9</text><line x1="46" x2="726" y1="410" y2="410" stroke="#94A3B8"/><polyline points="46.0,19.3 121.6,19.3 197.1,19.3 272.7,19.3 348.2,19.3 423.8,16.0 499.3,16.0 574.9,16.0 650.4,16.0 726.0,16.0" fill="none" stroke="#0284C7" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 5"/><polyline points="46.0,16.0 121.6,16.0 197.1,16.0 272.7,16.0 348.2,16.0 423.8,16.0 499.3,16.0 574.9,16.0 650.4,16.0 726.0,16.0" fill="none" stroke="#16A34A" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 5"/><polyline points="46.0,19.3 121.6,87.4 197.1,166.4 272.7,220.1 348.2,246.1 423.8,270.2 499.3,275.0 574.9,301.3 650.4,327.7 726.0,313.9" fill="none" stroke="#0284C7" stroke-width="2" stroke-linejoin="round"/><circle cx="46.0" cy="19.3" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="121.6" cy="87.4" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="197.1" cy="166.4" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="272.7" cy="220.1" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="348.2" cy="246.1" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="423.8" cy="270.2" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="499.3" cy="275.0" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="574.9" cy="301.3" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="650.4" cy="327.7" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="726.0" cy="313.9" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><text x="734" y="318.4" class="ev2" fill="#0284C7">54,6</text><polyline points="46.0,16.0 121.6,161.0 197.1,267.0 272.7,338.4 348.2,310.1 423.8,308.2 499.3,362.8 574.9,315.8 650.4,228.7 726.0,109.9" fill="none" stroke="#16A34A" stroke-width="2" stroke-linejoin="round"/><circle cx="46.0" cy="16.0" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="121.6" cy="161.0" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="197.1" cy="267.0" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="272.7" cy="338.4" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="348.2" cy="310.1" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="423.8" cy="308.2" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="499.3" cy="362.8" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="574.9" cy="315.8" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="650.4" cy="228.7" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="726.0" cy="109.9" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><text x="734" y="114.4" class="ev2" fill="#16A34A">85,7</text></svg>
+     <div class="chh"><b>NMI theo snapshot</b> · trục X: snapshot (0–9), trục Y: NMI (thang 0–100, từ 45)</div>
+     <div class="lgd"><span><i class="sl" style="border-color:#0284C7"></i>SYN-FIX</span><span><i class="sl" style="border-color:#16A34A"></i>SYN-VAR</span><span><i class="sl" style="border-color:#EA580C"></i>Birth-Death mẫu</span><span><i class="sl dash" style="border-color:#6B7785"></i>nét đứt: w/o SEU</span></div>
+     <svg class="ch" viewBox="0 0 760 440" width="725" height="418" role="img" aria-label="NMI theo snapshot của DyG-MF và bản bỏ SEU trên SYN-FIX, SYN-VAR và mẫu Birth-Death"><line x1="46" x2="706" y1="410.0" y2="410.0" stroke="#E2E8F0"/><text x="38" y="414.5" text-anchor="end" class="tk">45</text><line x1="46" x2="706" y1="374.2" y2="374.2" stroke="#E2E8F0"/><text x="38" y="378.7" text-anchor="end" class="tk">50</text><line x1="46" x2="706" y1="302.5" y2="302.5" stroke="#E2E8F0"/><text x="38" y="307.0" text-anchor="end" class="tk">60</text><line x1="46" x2="706" y1="230.9" y2="230.9" stroke="#E2E8F0"/><text x="38" y="235.4" text-anchor="end" class="tk">70</text><line x1="46" x2="706" y1="159.3" y2="159.3" stroke="#E2E8F0"/><text x="38" y="163.8" text-anchor="end" class="tk">80</text><line x1="46" x2="706" y1="87.6" y2="87.6" stroke="#E2E8F0"/><text x="38" y="92.1" text-anchor="end" class="tk">90</text><line x1="46" x2="706" y1="16.0" y2="16.0" stroke="#E2E8F0"/><text x="38" y="20.5" text-anchor="end" class="tk">100</text><text x="46.0" y="432" text-anchor="middle" class="xl">0</text><text x="119.3" y="432" text-anchor="middle" class="xl">1</text><text x="192.7" y="432" text-anchor="middle" class="xl">2</text><text x="266.0" y="432" text-anchor="middle" class="xl">3</text><text x="339.3" y="432" text-anchor="middle" class="xl">4</text><text x="412.7" y="432" text-anchor="middle" class="xl">5</text><text x="486.0" y="432" text-anchor="middle" class="xl">6</text><text x="559.3" y="432" text-anchor="middle" class="xl">7</text><text x="632.7" y="432" text-anchor="middle" class="xl">8</text><text x="706.0" y="432" text-anchor="middle" class="xl">9</text><line x1="46" x2="706" y1="410" y2="410" stroke="#94A3B8"/><polyline points="46.0,19.6 119.3,19.6 192.7,16.0 266.0,16.0 339.3,16.0 412.7,16.0 486.0,16.0 559.3,16.0 632.7,16.0 706.0,16.0" fill="none" stroke="#0284C7" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 5"/><polyline points="46.0,16.0 119.3,17.4 192.7,16.0 266.0,20.3 339.3,24.6 412.7,28.2 486.0,18.9 559.3,18.9 632.7,19.6 706.0,16.0" fill="none" stroke="#16A34A" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="714" y="20.5" class="ev2" fill="#6B7785">100</text><polyline points="46.0,19.6 119.3,26.7 192.7,55.4 266.0,69.7 339.3,94.8 412.7,105.5 486.0,107.0 559.3,112.7 632.7,126.3 706.0,113.4" fill="none" stroke="#0284C7" stroke-width="2.2" stroke-linejoin="round"/><circle cx="46.0" cy="19.6" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="119.3" cy="26.7" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="192.7" cy="55.4" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="266.0" cy="69.7" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="339.3" cy="94.8" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="412.7" cy="105.5" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="486.0" cy="107.0" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="559.3" cy="112.7" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="632.7" cy="126.3" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><circle cx="706.0" cy="113.4" r="3.5" fill="#fff" stroke="#0284C7" stroke-width="2"/><text x="714" y="117.9" class="ev2" fill="#0284C7">86,4</text><polyline points="46.0,16.0 119.3,117.7 192.7,187.2 266.0,228.0 339.3,206.6 412.7,205.1 486.0,265.3 559.3,256.0 632.7,203.7 706.0,138.5" fill="none" stroke="#16A34A" stroke-width="2.2" stroke-linejoin="round"/><circle cx="46.0" cy="16.0" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="119.3" cy="117.7" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="192.7" cy="187.2" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="266.0" cy="228.0" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="339.3" cy="206.6" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="412.7" cy="205.1" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="486.0" cy="265.3" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="559.3" cy="256.0" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="632.7" cy="203.7" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><circle cx="706.0" cy="138.5" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/><text x="714" y="143.0" class="ev2" fill="#16A34A">82,9</text><polyline points="46.0,16.0 119.3,77.6 192.7,116.3 266.0,155.7 339.3,180.0 412.7,241.7 486.0,327.6 559.3,342.7 632.7,353.4 706.0,365.6" fill="none" stroke="#EA580C" stroke-width="2.2" stroke-linejoin="round"/><circle cx="46.0" cy="16.0" r="3.5" fill="#fff" stroke="#EA580C" stroke-width="2"/><circle cx="119.3" cy="77.6" r="3.5" fill="#fff" stroke="#EA580C" stroke-width="2"/><circle cx="192.7" cy="116.3" r="3.5" fill="#fff" stroke="#EA580C" stroke-width="2"/><circle cx="266.0" cy="155.7" r="3.5" fill="#fff" stroke="#EA580C" stroke-width="2"/><circle cx="339.3" cy="180.0" r="3.5" fill="#fff" stroke="#EA580C" stroke-width="2"/><circle cx="412.7" cy="241.7" r="3.5" fill="#fff" stroke="#EA580C" stroke-width="2"/><circle cx="486.0" cy="327.6" r="3.5" fill="#fff" stroke="#EA580C" stroke-width="2"/><circle cx="559.3" cy="342.7" r="3.5" fill="#fff" stroke="#EA580C" stroke-width="2"/><circle cx="632.7" cy="353.4" r="3.5" fill="#fff" stroke="#EA580C" stroke-width="2"/><circle cx="706.0" cy="365.6" r="3.5" fill="#fff" stroke="#EA580C" stroke-width="2"/><text x="714" y="370.1" class="ev2" fill="#EA580C">51,2</text></svg>
     </div>
-    <div class="card note"><h3>Ghi chú</h3><ul>
-     <li><b>NMI trung bình, bản đầy đủ:</b> SYN-FIX 68,5 · SYN-VAR 65,6.</li>
-     <li><b>Bỏ SEU:</b> SYN-FIX 99,7 · SYN-VAR 100,0.</li>
-     <li><b>Paper (Table 2):</b> bản đầy đủ đạt 100 trên cả hai dataset.</li>
-     <li>SEU chọn 16% nút; tập này chứa 63,9% (SYN-FIX) và 45,0% (SYN-VAR) số nút đổi cụm.</li></ul></div>
+    <div class="card note"><h3>Chẩn đoán</h3><ul style="font-size:17px">
+     <li><b>NMI TB (μ = 16%):</b> SYN-FIX <b>90,6</b> · SYN-VAR <b>76,8</b> · Birth-Death <b>71,8</b> (bỏ SEU: <b>99,9 · 99,5 · 100,0</b>; paper: 100 · 100 · 99,9*).</li>
+     <li><b>Ở μ = 20%:</b> SYN-FIX đạt <b>99,6</b> (recall 100%), SYN-VAR <b>85,0</b> (recall 86,0%).</li>
+     <li><b>Nguyên nhân (H2–H3):</b> Eq. 14 nhìn cả snapshot <i>t</i>+1, nên cần ngân sách 18,75% (SYN-FIX) và 25% (SYN-VAR); ở 16%, recall chỉ đạt <b>92,6% · 73,0% · 19,3%</b>.</li>
+     <li><b>Lưu ý dữ liệu:</b> *mẫu Birth-Death 2.394 nút (1 đồ thị, gần như không có cạnh giữa cụm) không so trực tiếp với bản 30K của paper; trên SYN, giữ cạnh cao hơn sinh lại cạnh (H1: 99,9 vs 74,6 ở μ = 20%).</li></ul></div>
    </div>
-   <p class="srcn">Nguồn: kết quả chạy của nhóm (2026-12-16), <i>results/summary_report.md</i>; bậc của đồ thị do nhóm chọn vì paper không ghi.</p>
+   <p class="srcn">Nguồn: results/exp1_reproduce.csv, results/exp3_ablation_seu.csv, results/exp3_seu_recall.csv (Kaggle, v4-merge, r = 32).</p>
   </div>
   <footer class="ft"><span>DyG-MF</span><span class="pg"></span></footer>
  </div>
 </section>
 
-<!-- ============ 7h CHẠY THỬ CỦA NHÓM: TSMF VÀ SEU ============ -->
-<section class="slide" aria-label="Chạy thử của nhóm: TSMF và SEU">
+<!-- ============ 7h TÁI LẬP CỦA NHÓM: TỐC ĐỘ VÀ BR DƯỚI NHIỄU ============ -->
+<section class="slide" aria-label="Tái lập của nhóm: tốc độ và BR dưới nhiễu">
  <div class="in">
-  <header class="hd"><div class="num sub">7h</div><h2>Chạy thử của nhóm: TSMF và SEU</h2></header>
-  <p class="lead"><b>Kết quả chạy của nhóm</b> trên đồ thị tổng hợp; N là số nút</p>
+  <header class="hd"><div class="num sub">7h</div><h2>Tái lập của nhóm: tốc độ và BR dưới nhiễu</h2></header>
+  <p class="lead"><b>Thời gian mỗi bước</b> (SYN-FIX, Kaggle) và <b>tách số hạng BR khỏi cách đọc cụm</b> ở 20–30% nhiễu</p>
   <div class="bd">
    <div class="g2 tt">
-    <div><div class="chh"><b>NMI</b> (thang 0–100, trung bình 5 seed)</div>
-     <table class="sm tight"><thead><tr><th>Phương pháp</th><th class="n">SYN-FIX</th><th class="n">SYN-VAR</th></tr></thead><tbody><tr><td class="nm">DyG-MF, số trong paper</td><td class="n">100</td><td class="n">100</td></tr><tr><td class="nm">Bản cài cũ của nhóm</td><td class="n">36,2</td><td class="n">32,3</td></tr><tr><td class="nm">DyG-MF, bản cài mới</td><td class="n">68,5</td><td class="n">65,6</td></tr><tr><td class="nm">w/o TSMF</td><td class="n">68,5</td><td class="n">65,8</td></tr><tr><td class="nm">w/o BR</td><td class="n">68,5</td><td class="n">65,8</td></tr><tr><td class="nm">w/o SEU</td><td class="n">99,7</td><td class="n">100,0</td></tr><tr><td class="nm">MF thường</td><td class="n">99,3</td><td class="n">99,5</td></tr></tbody></table></div>
-    <div><div class="chh"><b>Thời gian mỗi bước</b> (giây, SYN-FIX, một lần chạy)</div>
-     <table class="sm tight"><thead><tr><th>Phương pháp</th><th class="n">N = 128</th><th class="n">N = 512</th><th class="n">N = 2.048</th></tr></thead><tbody><tr><td class="nm">DyG-MF</td><td class="n">0,14</td><td class="n">0,34</td><td class="n">1,83</td></tr><tr><td class="nm">w/o TSMF</td><td class="n">0,08</td><td class="n">0,21</td><td class="n">1,44</td></tr><tr><td class="nm">w/o SEU</td><td class="n">0,18</td><td class="n">0,70</td><td class="n">13,45</td></tr><tr><td class="nm">MF thường</td><td class="n">0,02</td><td class="n">0,04</td><td class="n">0,32</td></tr></tbody></table></div>
+    <div><div class="chh"><b>Thời gian mỗi bước</b> (giây, SYN-FIX, T = 3, trung vị 3 lần)</div>
+     <table class="sm tight"><thead><tr><th>Phương pháp</th><th class="n">N = 128</th><th class="n">N = 512</th><th class="n">N = 2.048</th></tr></thead><tbody><tr class="me"><td class="nm">DyG-MF (μ = 16%)</td><td class="n">0,10</td><td class="n">0,29</td><td class="n">3,90</td></tr><tr><td class="nm">w/o TSMF</td><td class="n">0,08</td><td class="n">0,20</td><td class="n">2,52</td></tr><tr><td class="nm">w/o SEU</td><td class="n">0,18</td><td class="n">1,23</td><td class="n">25,45</td></tr><tr><td class="nm">MF thường</td><td class="n">0,01</td><td class="n">0,05</td><td class="n">0,90</td></tr></tbody></table>
+     <p class="tbl-cap">H7 (1 snapshot, N = 4.096): TSMF 50% landmark 15,0 s vs toàn ma trận 4,1 s; 5% landmark 3,0 s.</p></div>
+    <div><div class="chh"><b>NMI ở 20–30% cạnh nhiễu</b> (r = 32, β = 20, 10 seed 310–319)</div>
+     <table class="sm tight"><thead><tr><th>Cấu hình</th><th class="n">SYN-FIX</th><th class="n">SYN-VAR</th><th class="n">gen_syn2</th></tr></thead><tbody><tr class="me"><td class="nm">DyG-MF (đọc hai phía)</td><td class="n">88,9</td><td class="n">74,7</td><td class="n">48,6</td></tr><tr><td class="nm">Tắt riêng BR (β = 0)</td><td class="n">89,0</td><td class="n">74,7</td><td class="n">48,5</td></tr><tr class="grp"><td class="nm">Đổi đọc cụm sang K-means</td><td class="n">88,5</td><td class="n">73,5</td><td class="n">39,4</td></tr><tr class="grp"><td class="nm">Tắt BR + đọc K-means</td><td class="n">88,5</td><td class="n">73,3</td><td class="n">38,8</td></tr></tbody></table>
+     <p class="tbl-cap">H8 (seed 300–309, 20–30% nhiễu): chênh giữa có và không BR ≤ 0,2 điểm ở cả 3 bộ SYN.</p></div>
    </div>
    <div class="card note obs"><ul>
-    <li><b>SEU:</b> nhanh hơn 7,3 lần ở N = 2.048, nhưng NMI thấp hơn bản bỏ SEU. Paper (Table 2) ghi chiều ngược lại.</li>
-    <li><b>TSMF:</b> NMI gần bằng bản w/o TSMF; chưa nhanh hơn ở N ≤ 2.048. Paper đo thời gian trên đồ thị quy mô lớn (Table 3).</li></ul></div>
-   <p class="srcn">Nguồn: kết quả chạy của nhóm (2026-12-16), <i>results/summary_report.md</i>.</p>
+    <li><b>SEU và TSMF:</b> SEU nhanh hơn <b>6,5 lần</b> so với w/o SEU ở N = 2.048 (3,90 s vs 25,45 s), nhưng chậm hơn MF thường; TSMF giữ NMI sát toàn ma trận nhưng chậm hơn khi dùng 50% landmark đến N = 4.096.</li>
+    <li><b>BR và cách đọc cụm (H8, H12):</b> H8 không đạt trên SYN. Chênh lệch trên gen_syn2 (48,6 → 38,8; −9,8 điểm) chủ yếu đến từ <b>đọc cụm bằng vector kỳ dị hai phía</b> (−9,2 điểm), không phải số hạng β·Tr(FᵀLF) (−0,1 điểm).</li>
+    <li><b>Giới hạn:</b> mới thử nhiễu trên SYN; paper thử trên Birth-Death 30K và Dublin, nên chưa kết luận chung về BR.</li></ul></div>
+   <p class="srcn">Nguồn: results/exp2_scaling.csv, results/hypotheses/speed.csv, results/noise.csv, results/improve_readout.csv (Kaggle).</p>
+  </div>
+  <footer class="ft"><span>DyG-MF</span><span class="pg"></span></footer>
+ </div>
+</section>
+
+<!-- ============ 7i CẢI TIẾN CỦA NHÓM: SỬA SEU TRÊN SYN VÀ BIRTH-DEATH ============ -->
+<section class="slide" aria-label="Cải tiến của nhóm: sửa SEU trên SYN và Birth-Death">
+ <div class="in">
+  <header class="hd"><div class="num sub">7i</div><h2>Cải tiến của nhóm: sửa SEU trên SYN và Birth-Death</h2></header>
+  <p class="lead"><b>So sánh DyG-MF theo paper với biến thể SEU của nhóm</b> (μ = 16%, r = 32, β = 20, subset_c; 10 seed)</p>
+  <div class="bd">
+   <div class="dt w7i">
+    <div>
+     <table class="sm compact"><thead><tr><th>Phương pháp</th><th class="n">SYN-FIX</th><th class="n">SYN-VAR</th><th class="n">gen_syn2</th><th class="n">FIX (sl)</th><th class="n">VAR (sl)</th><th class="n">BD mẫu*</th></tr></thead><tbody><tr class="me"><td class="nm">DyG-MF (paper, Eq. 14)</td><td class="n">92,3</td><td class="n">78,2</td><td class="n">78,0</td><td class="n">68,7</td><td class="n">66,4</td><td class="n">72,2</td></tr><tr><td class="nm">Eq. 14 trên PPMI (H9)</td><td class="n">92,1</td><td class="n">76,4</td><td class="n">77,6</td><td class="n">86,2</td><td class="n">69,7</td><td class="n">84,4</td></tr><tr class="grp"><td class="nm">PPMI, bỏ t+1 (nhóm)</td><td class="n">100,0</td><td class="n">97,3</td><td class="n">84,9</td><td class="n">100,0</td><td class="n">98,4</td><td class="n">97,6</td></tr><tr class="grp"><td class="nm">SEU so với t−1 (nhóm)</td><td class="n">100,0</td><td class="n">97,2</td><td class="n">84,6</td><td class="n">100,0</td><td class="n">98,6</td><td class="n">91,9</td></tr><tr class="grp"><td class="nm">PPMI, bỏ t+1, gọn (nhóm)</td><td class="n">100,0</td><td class="n">99,3</td><td class="n">88,5</td><td class="n">100,0</td><td class="n">99,9</td><td class="n">96,9</td></tr><tr><td class="nm">w/o SEU (cập nhật hết)</td><td class="n">100,0</td><td class="n">99,4</td><td class="n">87,1</td><td class="n">100,0</td><td class="n">100,0</td><td class="n">—</td></tr><tr><td class="nm">MF thường</td><td class="n">99,7</td><td class="n">97,9</td><td class="n">87,5</td><td class="n">99,2</td><td class="n">99,5</td><td class="n">98,4</td></tr></tbody></table>
+     <p class="tbl-cap">(sl): sinh lại toàn bộ cạnh mỗi snapshot. *BD mẫu: 1 đồ thị 2.394 nút, 3 seed khởi tạo (w/o SEU đạt 100,0 ở v4-merge). Các dòng "(nhóm)" là cải tiến của nhóm, không phải phương pháp của paper.</p>
+     <p class="srcn">Nguồn: results/improve_syn.csv (seed 300–309), results/improve_birthdeath.csv (Kaggle, buoc3-cai-tien).</p>
+    </div>
+    <div class="card note"><h3>Kết quả kiểm chứng (H9–H13)</h3><ul style="font-size:16.5px">
+     <li><b>Bỏ t+1 + PPMI tác động lớn nhất:</b> tăng <b>+6,9 đến +35,0</b> điểm NMI so với DyG-MF (thắng 10/10 seed trên cả 6 bộ SYN); recall BD mẫu tăng từ <b>19,3%</b> lên <b>97,4%</b>.</li>
+     <li><b>PPMI giữ t+1 (H9 đạt):</b> giúp mạnh khi sinh lại cạnh (+17,6 trên SYN-FIX), không giúp khi giữ cạnh.</li>
+     <li><b>Khởi tạo gọn (H11 đạt):</b> nâng SYN-VAR lên <b>99,3</b> và gen_syn2 lên <b>88,5</b> (10/10 seed), nhưng <b>giảm điểm trên BD mẫu</b> (72,2 → 64,5; 97,6 → 96,9) — không phải cải tiến chung.</li>
+     <li><b>H10, H13 không đạt:</b> trên gen_syn2 (sl), SEU so với t−1 đạt 89,1 (cao hơn PPMI, bỏ t+1 79,8); chưa bản SEU nào thắng ổn định w/o SEU.</li></ul></div>
+   </div>
+  </div>
+  <footer class="ft"><span>DyG-MF</span><span class="pg"></span></footer>
+ </div>
+</section>
+
+<!-- ============ 7j KIỂM CHỨNG QUY MÔ 8.000 NÚT: BIRTH-DEATH 8K ============ -->
+<section class="slide" aria-label="Kiểm chứng quy mô 8.000 nút: Birth-Death 8K">
+ <div class="in">
+  <header class="hd"><div class="num sub">7j</div><h2>Kiểm chứng quy mô 8.000 nút: Birth-Death 8K</h2></header>
+  <p class="lead"><b>3 đồ thị 8.000 nút</b> từ bộ sinh tác giả (39 cụm, 20% cạnh ngoài cụm, 10 snapshot; r = 64, β = 20, μ = 16%)</p>
+  <div class="bd">
+   <div class="c7j">
+    <div>
+     <div class="chh"><b>Trung bình trên 3 đồ thị</b> (1 seed/đồ thị, tham số chốt trước)</div>
+     <table class="sm compact"><thead><tr><th>Phương pháp</th><th class="n">NMI TB</th><th class="n">NMI t10</th><th class="n">Recall</th><th class="n">Giây/bước</th></tr></thead><tbody><tr class="me"><td class="nm">DyG-MF (Eq. 14)</td><td class="n">90,4</td><td class="n">82,1</td><td class="n">59,3%</td><td class="n">552</td></tr><tr><td class="nm">w/o SEU</td><td class="n">100,0</td><td class="n">100,0</td><td class="n">100%</td><td class="n">1.075</td></tr><tr class="grp"><td class="nm">SEU so với t−1 (nhóm)</td><td class="n">100,0</td><td class="n">99,9</td><td class="n">100%</td><td class="n">426</td></tr><tr class="grp"><td class="nm">PPMI, bỏ t+1 (nhóm)</td><td class="n">100,0</td><td class="n">99,9</td><td class="n">100%</td><td class="n">499</td></tr><tr><td class="nm">MF thường</td><td class="n">99,9</td><td class="n">99,7</td><td class="n">—</td><td class="n">21</td></tr></tbody></table>
+     <div class="card note obs" style="margin-top:14px"><ul style="font-size:16.5px">
+      <li><b>Chất lượng:</b> Eq. 14 bỏ sót ~41% nút đổi cụm, NMI giảm dần tới 82,1 ở t10; hai bản SEU nhóm đạt recall 100%, giữ NMI 100,0.</li>
+      <li><b>Tốc độ:</b> hai bản SEU nhóm nhanh hơn w/o SEU <b>2,2–2,5 lần</b>, nhưng MF thường vẫn nhanh hơn mọi bản DyG-MF <b>&gt; 20 lần</b> ở 8K nút.</li>
+      <li><b>Giới hạn:</b> quan sát trên 3 đồ thị (chưa phải kiểm định, chưa phải bản 30K); hai bản SEU nhóm cùng đạt 100,0 nên chưa phân định được bản nào tốt hơn.</li></ul></div>
+    </div>
+    <div>
+     <div class="chh"><b>NMI trung bình theo snapshot</b> · trục X: snapshot (0–9), trục Y: NMI</div>
+     <div class="lgd"><span class="ours"><i class="sl" style="border-color:#DB2777"></i>DyG-MF</span><span><i class="sl" style="border-color:#0284C7"></i>SEU nhóm / w/o SEU</span><span><i class="sl dash" style="border-color:#EA580C"></i>MF thường</span></div>
+     <svg class="ch" viewBox="0 0 540 245" width="536" height="243" role="img" aria-label="NMI trung bình theo snapshot trên 3 đồ thị Birth-Death 8.000 nút"><line x1="42" x2="488" y1="215.0" y2="215.0" stroke="#E2E8F0"/><text x="34" y="219.5" text-anchor="end" class="tk">75</text><line x1="42" x2="488" y1="175.2" y2="175.2" stroke="#E2E8F0"/><text x="34" y="179.7" text-anchor="end" class="tk">80</text><line x1="42" x2="488" y1="135.4" y2="135.4" stroke="#E2E8F0"/><text x="34" y="139.9" text-anchor="end" class="tk">85</text><line x1="42" x2="488" y1="95.6" y2="95.6" stroke="#E2E8F0"/><text x="34" y="100.1" text-anchor="end" class="tk">90</text><line x1="42" x2="488" y1="55.8" y2="55.8" stroke="#E2E8F0"/><text x="34" y="60.3" text-anchor="end" class="tk">95</text><line x1="42" x2="488" y1="16.0" y2="16.0" stroke="#E2E8F0"/><text x="34" y="20.5" text-anchor="end" class="tk">100</text><text x="42.0" y="237" text-anchor="middle" class="xl">0</text><text x="91.6" y="237" text-anchor="middle" class="xl">1</text><text x="141.1" y="237" text-anchor="middle" class="xl">2</text><text x="190.7" y="237" text-anchor="middle" class="xl">3</text><text x="240.2" y="237" text-anchor="middle" class="xl">4</text><text x="289.8" y="237" text-anchor="middle" class="xl">5</text><text x="339.3" y="237" text-anchor="middle" class="xl">6</text><text x="388.9" y="237" text-anchor="middle" class="xl">7</text><text x="438.4" y="237" text-anchor="middle" class="xl">8</text><text x="488.0" y="237" text-anchor="middle" class="xl">9</text><line x1="42" x2="488" y1="215" y2="215" stroke="#94A3B8"/><polyline points="42.0,16.0 91.6,16.0 141.1,16.0 190.7,16.0 240.2,16.0 289.8,16.0 339.3,16.0 388.9,16.0 438.4,16.0 488.0,16.8" fill="none" stroke="#0284C7" stroke-width="2.2" stroke-linejoin="round"/><text x="494" y="20.5" class="ev2" fill="#0284C7">99,9</text><polyline points="42.0,18.4 91.6,16.0 141.1,16.0 190.7,17.6 240.2,16.0 289.8,16.0 339.3,18.4 388.9,18.4 438.4,16.0 488.0,18.4" fill="none" stroke="#EA580C" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/><polyline points="42.0,16.0 91.6,29.5 141.1,47.8 190.7,68.5 240.2,82.9 289.8,106.7 339.3,122.7 388.9,138.6 438.4,152.1 488.0,158.5" fill="none" stroke="#DB2777" stroke-width="3" stroke-linejoin="round"/><circle cx="42.0" cy="16.0" r="4" fill="#fff" stroke="#DB2777" stroke-width="2"/><circle cx="91.6" cy="29.5" r="4" fill="#fff" stroke="#DB2777" stroke-width="2"/><circle cx="141.1" cy="47.8" r="4" fill="#fff" stroke="#DB2777" stroke-width="2"/><circle cx="190.7" cy="68.5" r="4" fill="#fff" stroke="#DB2777" stroke-width="2"/><circle cx="240.2" cy="82.9" r="4" fill="#fff" stroke="#DB2777" stroke-width="2"/><circle cx="289.8" cy="106.7" r="4" fill="#fff" stroke="#DB2777" stroke-width="2"/><circle cx="339.3" cy="122.7" r="4" fill="#fff" stroke="#DB2777" stroke-width="2"/><circle cx="388.9" cy="138.6" r="4" fill="#fff" stroke="#DB2777" stroke-width="2"/><circle cx="438.4" cy="152.1" r="4" fill="#fff" stroke="#DB2777" stroke-width="2"/><circle cx="488.0" cy="158.5" r="4" fill="#fff" stroke="#DB2777" stroke-width="2"/><text x="494" y="163.0" class="ev2" fill="#DB2777" font-weight="700">82,1</text></svg>
+     <div class="mini2">
+      <div class="stat"><div class="big">2,2–2,5×</div><p>nhanh hơn w/o SEU với hai bản SEU nhóm, giữ NMI 100,0</p></div>
+      <div class="stat"><div class="big">&gt; 20×</div><p>MF thường (21 s) nhanh hơn mọi bản DyG-MF (426–1.075 s)</p></div>
+     </div>
+    </div>
+   </div>
+   <p class="srcn">Nguồn: results/birthdeath_8k/ (buoc4-birthdeath-8k, Kaggle CPU, float32, n_subsets = 10). Giây/bước không tính snapshot đầu.</p>
   </div>
   <footer class="ft"><span>DyG-MF</span><span class="pg"></span></footer>
  </div>
@@ -808,18 +879,23 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 <section class="slide" aria-label="Kết luận">
  <div class="in">
   <header class="hd"><div class="num">8</div><h2>Kết luận</h2></header>
-  <p class="lead"><b>Tóm tắt</b> ba thành phần và kết quả (Table 2–3, Fig. 4–6)</p>
+  <p class="lead"><b>Tổng hợp</b> đóng góp của bài báo (Table 2–3, Fig. 4–6) và kết quả kiểm chứng của nhóm</p>
   <div class="bd">
    <div class="c3 tiles">
-    <div class="stat"><div class="big">11/11</div><p>dataset có NMI và NF1 cao nhất (Table 2)</p></div>
-    <div class="stat"><div class="big">−44,6%</div><p>thời gian chạy so với SepNE, baseline nhanh nhất (§5.3)</p></div>
-    <div class="stat"><div class="big">16%</div><p>nút động được cập nhật mỗi snapshot (μ = 0,16)</p></div>
+    <div class="stat"><div class="big">11/11</div><p>dataset đạt NMI, NF1 cao nhất theo paper (Table 2); phần phân rã của nhóm đạt 99,5–99,9 trên SYN</p></div>
+    <div class="stat"><div class="big">90,4 → 100,0</div><p>NMI trên 3 đồ thị Birth-Death 8K với hai bản SEU bỏ t+1 của nhóm (nhanh hơn w/o SEU 2,2–2,5×)</p></div>
+    <div class="stat"><div class="big">+9,2 điểm</div><p>chênh lệch NMI trên gen_syn2 (20–30% nhiễu) đến từ đọc cụm hai phía; số hạng BR đổi ≤ 0,2 điểm</p></div>
    </div>
-   <div class="card main sum"><h3>Ba thành phần</h3><ul>
-    <li><b>TSMF:</b> chia ma trận lớn thành nhiều ma trận nhỏ phân rã độc lập; chạy được tới đồ thị 3,2 triệu nút (Youtube).</li>
-    <li><b>BR:</b> lọc đặc trưng nhiễu khỏi embedding; NMI giảm ít nhất khi thêm 5–30% cạnh nhiễu (Fig. 6).</li>
-    <li><b>SEU:</b> chỉ cập nhật nút động (16%), giảm thời gian chạy.</li>
-    <li><b>Kết quả:</b> NMI và NF1 cao nhất trên 11 dataset; Modularity và Density cao hơn 3 baseline trên Flickr, Youtube (Fig. 4).</li></ul></div>
+   <div class="g2 sum2">
+    <div class="card main"><h3>Kết quả đã xác nhận</h3><ul>
+     <li><b>Bài báo (TSMF · BR · SEU):</b> đề xuất phân rã theo khối landmark, điều chuẩn hai phía và cập nhật chọn lọc 16% nút; giảm 44,6% thời gian so với SepNE, chạy tới 3,2M nút (§5.3).</li>
+     <li><b>SEU (B1–B3, B10, B13):</b> Eq. 14 giảm điểm khi tái lập do nhìn cả <i>t</i>+1; bỏ <i>t</i>+1 (kèm PPMI hoặc tâm cụm <i>t</i>−1) đạt recall ~100% trên SYN và Birth-Death 8K.</li>
+     <li><b>TSMF &amp; BR (C2–C4, D3–D4):</b> TSMF giữ NMI nhưng chậm hơn MF thường ở ≤ 8K nút; trên SYN có nhiễu, lợi ích đến từ đọc cụm hai phía (H12).</li></ul></div>
+    <div class="card lim"><h3>Giới hạn và bước tiếp theo</h3><ul>
+     <li><b>Chưa phân định bản SEU tốt nhất:</b> SEU so với t−1 và PPMI, bỏ t+1 cùng đạt 100,0 trên Birth-Death 8K; chưa bản nào thắng ổn định w/o SEU (H10, H13).</li>
+     <li><b>Chưa kiểm đủ BR:</b> mới thử cạnh nhiễu trên SYN (H8 không đạt); chưa thử trên Birth-Death 30K và Dublin như paper.</li>
+     <li><b>Bước tiếp theo:</b> chạy trên đồ thị thực (Wikipedia, sau đó Dublin) với lấy mẫu cụm liền kề A2, nhãn Louvain + Modularity, tách riêng w/o BR và cách đọc cụm.</li></ul></div>
+   </div>
   </div>
   <footer class="ft"><span>DyG-MF</span><span class="pg"></span></footer>
  </div>
@@ -829,7 +905,7 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 
 <div class="ui" id="ui" title="← → chuyển slide · F toàn màn hình">
  <button id="prev" aria-label="Slide trước">←</button>
- <span id="cnt">1 / 19</span>
+ <span id="cnt">1 / 21</span>
  <button id="next" aria-label="Slide sau">→</button>
  <button id="fs" aria-label="Toàn màn hình">⛶</button>
 </div>
