@@ -1,5 +1,9 @@
 """
-Chay tren bo Birth-Death 8000 nut sinh bang bo sinh co trong repo cua tac gia (data/birthdeath_100k/bench_birthdeath, chi chay tren Linux).
+Chay tren bo Birth-Death 8000 nut sinh bang data/birthdeath_100k/bench_birthdeath (chi chay tren Linux).
+Bo sinh nay KHONG phai cua tac gia DyG-MF: do la ban build Linux cua bo sinh do thi dong cua Derek Greene
+("Dynamic Benchmark Network Generator - Non-Overlapping Version", goi gen-dynamic-20161220 tai http://mlg.ucd.ie/dynamic/,
+GPL v2), viet dua tren bo sinh LFR cua Lancichinetti va Fortunato. Trich dan: Greene, Doyle, Cunningham, ASONAM 2010.
+Tac gia DyG-MF chi de san file chay nay trong repo cua ho.
 
 Tham so theo mo ta Birth-30K trong paper, thu nho con 8000 nut: 40 cong dong, bac trung binh 100, toi da 200, 20% canh ra ngoai cum,
 moi buoc 5% cong dong sinh va 5% mat, khong co nut tu doi cum (p=0).
