@@ -86,6 +86,11 @@ def code_hash(folder=ROOT / "reproduction"):
     return digest.hexdigest()[:12]
 
 
+def file_hash(path):
+    """SHA-256 day du cua mot file sau khi doi CRLF thanh LF: may Windows (git autocrlf) va Kaggle (LF) cho cung hash."""
+    return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def environment():
     """Ngay, commit (co dau + neu code chua commit), hash code va noi chay."""
     def git(*args):
@@ -123,3 +128,10 @@ def append(rows, path=RUNS):
         if new:
             writer.writeheader()
         writer.writerows(rows)
+
+
+if __name__ == "__main__":
+    # In hash de dan vao notebook Kaggle truoc khi chay: python reproduction/runlog.py FILE...
+    import sys
+    for name in sys.argv[1:]:
+        print(file_hash(name), name)

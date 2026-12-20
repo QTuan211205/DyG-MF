@@ -1,4 +1,5 @@
 import csv
+import hashlib
 
 import numpy as np
 import pandas as pd
@@ -7,6 +8,15 @@ import pytest
 from reproduction import run_experiments, runlog
 from reproduction.dataset import generate_syn_fix
 from reproduction.dygmf import DyGMF
+
+
+def test_file_hash_ignores_crlf(tmp_path):
+    """Bug 2026-12-19: git autocrlf tren may doi LF thanh CRLF, nen hash so voi ban Kaggle (LF) lech du noi dung giong nhau."""
+    lf, crlf = tmp_path / "lf.py", tmp_path / "crlf.py"
+    lf.write_bytes(b"a = 1\nb = 2\n")
+    crlf.write_bytes(b"a = 1\r\nb = 2\r\n")
+    assert runlog.file_hash(lf) == runlog.file_hash(crlf)
+    assert runlog.file_hash(lf) == hashlib.sha256(b"a = 1\nb = 2\n").hexdigest()
 
 
 def test_data_hash_identifies_the_graphs_not_the_dtype():

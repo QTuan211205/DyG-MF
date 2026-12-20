@@ -13,3 +13,7 @@ data/samples/nodes.csv
 # File tam do cong cu ghi file / sed de lai
 *.tmp.*
 reproduction/sed*
+
+# Du lieu thuc tai ve (lon, khong commit)
+data/real/raw/
+.claude/settings.local.json
