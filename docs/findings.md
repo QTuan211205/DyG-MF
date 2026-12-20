@@ -1,6 +1,6 @@
 # Những điều đã xác nhận qua thực nghiệm
 
-Cập nhật: 2026-12-17, nhánh `merge-tuan`. Số là NMI (0-100), trung bình theo seed. Khi sửa code hoặc chạy lại, số trong CSV là chuẩn, không phải file này.
+Cập nhật: 2026-12-20, nhánh `merge-tuan`. Số là NMI (0-100), trung bình theo seed. Khi sửa code hoặc chạy lại, số trong CSV là chuẩn, không phải file này.
 
 **Nguồn**
 - **[K]** Chạy trên Kaggle, seed test 0-4, hai lần chạy cho điểm giống hệt nhau: `results/*.csv`.
@@ -8,7 +8,8 @@ Cập nhật: 2026-12-17, nhánh `merge-tuan`. Số là NMI (0-100), trung bình
 - **[X]** Chạy chéo code của Tuan (`47a0e78`) và code của mình trước khi gộp (`6b772d3`) trên cùng đồ thị, 5 seed: `results/cross_run/`.
 - **[N]** Thử cạnh nhiễu trên Kaggle, seed 300-309, r = 32, β = 20, BR trên C của từng tập con: `results/noise.csv`.
 - **[I]** Kiểm chứng các cải tiến của nhóm trên Kaggle, cùng cấu hình với [N], ngưỡng chốt trước khi chạy (thắng ít nhất 9/10 seed): `results/improve_syn.csv` (seed 300-309), `results/improve_readout.csv` (seed 310-319), `results/improve_birthdeath.csv` (một đồ thị, 3 seed khởi tạo, chỉ là quan sát).
-- **[B8K]** Ba đồ thị Birth-Death 8.000 nút sinh bằng bộ sinh có trong repo của tác giả (seed sinh 1, 2, 3; 39 cụm, 20% cạnh ra ngoài cụm), chạy trên Kaggle, 1 seed mô hình, tham số chốt trước khi xem điểm: `results/birthdeath_8k/` (đồ thị 1 ở thư mục gốc, đồ thị 2, 3 ở `seed2/`, `seed3/`).
+- **[B8K]** Ba đồ thị Birth-Death 8.000 nút sinh bằng `bench_birthdeath` (bộ sinh của Greene và cộng sự, không phải của tác giả DyG-MF; xem [B8K-nguồn]) (seed sinh 1, 2, 3; 39 cụm, 20% cạnh ra ngoài cụm), chạy trên Kaggle, 1 seed mô hình, tham số chốt trước khi xem điểm: `results/birthdeath_8k/` (đồ thị 1 ở thư mục gốc, đồ thị 2, 3 ở `seed2/`, `seed3/`).
+- **[B8K-nguồn]** `data/birthdeath_100k/bench_birthdeath` là bản build Linux (GCC 8.2.1) của bộ sinh đồ thị động của Derek Greene: "Dynamic Benchmark Network Generator - Non-Overlapping Version", gói `gen-dynamic-20161220.tgz` tải từ http://mlg.ucd.ie/dynamic/ (GPL v2), viết dựa trên bộ sinh LFR của Lancichinetti và Fortunato. Trích dẫn: D. Greene, D. Doyle, P. Cunningham, "Tracking the evolution of communities in dynamic social networks", ASONAM 2010. Kiểm chứng 2026-12-20: 110/111 chuỗi văn bản dài trong file chạy có nguyên văn trong `src/` của gói (chuỗi còn lại thuộc thư viện C++), có `bench_birthdeath.cpp` và lớp `BirthDeathGenerator`. Tác giả DyG-MF chỉ để sẵn file chạy trong repo của họ. Paper gọi bộ này là "Green datasets [13]" nhưng [13] là Folino và Pizzuti (DYNMOGA), không phải Greene. Cờ của đồ thị 8K theo Appendix C của paper (bậc trung bình 100, tối đa 200, 40-60 cụm, hệ số trộn 0,2, 10 snapshot, mỗi bước 5% cụm sinh/mất), thu nhỏ còn 8.000 nút. Bộ 100K của tác giả thì khác mô tả đó: file `.stats` cho thấy cụm 200 nút (khoảng 500 cụm) và hệ số trộn topo bằng 0.
 
 **Đọc số Birth-Death cẩn thận:** chỉ có một đồ thị, 5 seed chỉ đổi khởi tạo mô hình. Đây là mẫu 2.394 nút trích từ bản 100K, không phải bản 30K của paper, nên không so trực tiếp với 99,9.
 
@@ -87,6 +88,71 @@ DyG-MF giảm dần theo thời gian: NMI ở t10 là 85,7, 80,6 và 80,0. Hai c
 **D3. Thêm cạnh nhiễu, vẫn không thấy BR giúp trên SYN.** [N] Giả thuyết H8, ngưỡng chốt trước, không đạt: với 20–30% cạnh nhiễu, có và không BR chênh không quá 0,2 điểm trên SYN-FIX, SYN-VAR và gen_syn2, dù có hay không có SEU. Paper báo BR hơn khoảng 7 điểm ở 30% nhiễu, nhưng trên Birth-Death 30K và Dublin. Bản `w/o BR` của mình vẫn đọc cụm bằng vector kỳ dị của C, nên chưa loại hết phần bi-clustering (xem D4).
 
 **D4. Cách đọc cụm qua đồ thị hai phía có ích; số hạng BR trong hàm mục tiêu thì chưa thấy.** [I] H12 đạt: với 20-30% cạnh nhiễu, DyG-MF hơn bản vừa tắt BR vừa đọc cụm bằng K-means trên C 0,4 điểm (SYN-FIX, 9/10 seed), 1,4 (SYN-VAR, 10/10) và 9,8 (gen_syn2, 10/10). Tách từng phần: chỉ tắt BR đổi không quá 0,1 điểm; chỉ đổi cách đọc mất 0,5, 1,2 và 9,2 điểm. Vậy gần như toàn bộ chênh lệch đến từ cách đọc cụm, không được viết H12 là bằng chứng cho `β·Tr(FᵀLF)`.
+
+## E. Dữ liệu thực
+
+**E1. Dublin trong paper không có nút nào lặp lại qua các ngày.** Bản `ia-contacts_dublin` khớp đúng số của paper (10.972 nút, 415.912 lượt tiếp xúc), nhưng 100% nút chỉ xuất hiện trong một trong 69 ngày, và đồ thị gộp có 304 thành phần, lớn nhất 410 nút. Vậy "415.900 cạnh" trong Bảng 1 là số lượt tiếp xúc (44.517 cạnh duy nhất). Chia thành 5 snapshot thì gần như không nút nào xuất hiện ở hai snapshot, nên paper không thể đang đo việc theo dõi nút qua thời gian trên bộ này; chưa rõ paper chia snapshot thế nào. Số: `data/real/README.md`.
+
+**E2. Wikipedia: nguồn theo mô tả của paper (JODIE) quá thưa, dùng wiki-Elec theo quy tắc đã chốt.** JODIE: 9.227 nút, 18.257 cạnh duy nhất, bậc trung bình 3,96. wiki-Elec: 7.189 nút, 106.835 cạnh, bậc 29,7. Không bộ nào khớp 8.400 nút / 162.000 cạnh của paper.
+
+**E3. Trên wiki-Elec, mỗi snapshot có 55–65% nút mới, nên SEU với μ = 16% không thể cập nhật hết các nút mới.** Kiểm tra cấu trúc, chưa chạy mô hình nào (`scripts/prepare_real.py`, `data/real/wiki_elec/summary.json`). Cắt 5 đoạn rời theo phân vị thời gian: toàn đồ thị có 2.077–2.452 nút có cạnh mỗi snapshot, tỉ lệ nút mới 57–64% mỗi bước. Nút mới không được chọn giữ khởi tạo ngẫu nhiên (`dygmf.py`), nên dự kiến trước: DyG-MF và hai cải tiến (cùng μ = 16%) kém bản bỏ SEU trên bộ này vì giới hạn ngân sách, không vì cách chấm điểm Eq. 14.
+
+**E4. Cách lấy mẫu A2 không cho 3 mẫu độc lập trên wiki-Elec.** Louvain (resolution 2,0) cho 53 cụm, 8 cụm lớn 618–999 nút, và các cụm gắn với giai đoạn thời gian (năm hoạt động trung vị 2005–2007). 20 seed lấy mẫu chỉ ra hai vùng gần như trùng nhau; 3 mẫu chọn được có Jaccard 0,98 (bậc 2), mỗi mẫu chỉ 6 cụm. Với mốc thời gian chung, snapshot đầu của mẫu chỉ có 30–42 nút, nên r = 32 không nhỏ hơn số landmark (15): quy tắc dừng đã chốt bị kích hoạt.
+
+**E5. Trên wiki-Elec, nhãn Louvain tính trên đồ thị gộp không mô tả được cấu trúc trong từng snapshot, nên NMI ở đây không đánh giá được phương pháp nào.** Kiểm tra sau khi chạy, không dùng điểm mô hình. Modularity của chính các nhãn này trong từng snapshot là 0,002 / 0,153 / 0,015 / 0,165 / −0,001: ở snapshot 0, 2, 4 nhãn gần như ngẫu nhiên so với cạnh. Louvain chạy riêng trên từng snapshot đạt Q 0,27–0,35 nhưng chỉ khớp nhãn ở NMI 3,6 / 13,2 / 7,1 / 24,0 / 8,8 (trung bình 11,3). Lý do có thể: các cụm của đồ thị gộp gắn với giai đoạn thời gian (E4), mà mỗi snapshot chỉ nằm trong một giai đoạn. Hệ quả: không so được với 50,4 NMI của paper; modularity (không phụ thuộc nhãn) là thước đo đáng tin hơn trên bộ này.
+
+**E6. Kết quả 7 phương pháp × seed 0–4 trên toàn bộ wiki-Elec** (`results/real/wiki_elec_full/`, `runs.csv` version `buoc5-real-wiki-elec`, Kaggle). NMI và modularity trung bình 5 snapshot:
+
+| Phương pháp | NMI | Modularity | Giây/snapshot (sau t0) |
+|---|---|---|---|
+| MF thường | 8,4 | **0,208** | 1,4 |
+| Bỏ SEU | 7,8 | 0,199 | 101 |
+| Bỏ BR, đọc cụm K-means | 7,4 | 0,085 | 49 |
+| PPMI bỏ t+1 (nhóm) | 5,0 | 0,073 | 44 |
+| Bỏ TSMF | 5,0 | 0,100 | 34 |
+| DyG-MF | 4,4 | 0,101 | 57 |
+| Bỏ BR | 4,4 | 0,101 | 49 |
+| SEU so với t-1 (nhóm) | 3,9 | 0,070 | 50 |
+
+- **Dự đoán E3 đúng.** Mọi bản có SEU kém bản bỏ SEU ở cả 5 seed. Ở t0 (chưa có SEU) mọi phương pháp có Q khoảng 0,3; sau đó bản có SEU tụt xuống 0,01–0,09 còn bản bỏ SEU giữ 0,12–0,23. Chỉ 11% nút mới được DyG-MF chọn cập nhật; "PPMI bỏ t+1" chọn 6%, "SEU so với t-1" gần 1% (nút mới không có tâm cụm ở t-1 để so). NMI_new: DyG-MF 3,3, bỏ SEU 11,5.
+- **Mục tiêu 1 (cải tiến hơn DyG-MF) không đạt.** "PPMI bỏ t+1" hơn ≥ 0,5 NMI ở 3/5 seed (ngưỡng 4/5), modularity thấp hơn (0,073 so với 0,101). "SEU so với t-1" kém hơn DyG-MF.
+- **TSMF không đạt tiêu chí:** bản bỏ TSMF nhanh hơn (34 so với 57 giây/snapshot) và NMI cao hơn 0,6. Dự đoán trước "bỏ TSMF nhanh hơn 20 lần" đúng chiều nhưng sai độ lớn: trên Kaggle chỉ 1,7 lần (đo trên máy: 20 lần).
+- **BR:** bỏ BR gần như trùng DyG-MF (−0,02 NMI, cùng Q). Đọc cụm bằng K-means tăng NMI 3 điểm ở 5/5 seed nhưng giảm modularity; với nhãn kém tin cậy (E5), không kết luận.
+- **MF thường tốt nhất về cả NMI lẫn modularity** và nhanh hơn DyG-MF khoảng 40 lần. Trên bộ này không thấy lợi ích của thành phần nào của DyG-MF so với MF thường.
+- Giới hạn: một đồ thị, nhãn thay thế không đáng tin (E5), 5 seed chỉ đổi khởi tạo.
+- Thời gian thực trên Kaggle ngắn hơn ước tính nhiều (20–40 phút mỗi notebook so với 5–6 giờ ước tính): hệ số "Kaggle chậm 4 lần so với máy" không đúng với lần chạy này, Kaggle nhanh hơn máy khoảng 3 lần.
+
+**E7. NMI thấp trên wiki-Elec do dữ liệu và nhãn, không do DyG-MF; bộ Wikipedia của paper nhiều khả năng là JODIE.** Chẩn đoán không chạy DyG-MF, chỉ dùng nhãn, Louvain riêng từng snapshot (làm trần cấu trúc) và MF thường, seed 0 (`scripts/diagnose_real_nmi.py`, Kaggle `dyg-mf-diagnose-nmi` v3, kết quả ở `results/real/diagnose_nmi/`). NMI trung bình 5 snapshot:
+
+| | Q của nhãn vàng trong snapshot | NMI Louvain từng snapshot | NMI MF thường |
+|---|---|---|---|
+| wiki-Elec, cắt rời (đang dùng) | 0,07 | 10,8 | 8,4 |
+| wiki-Elec, cộng dồn | 0,28 | 44,6 | 28,9 |
+| JODIE, cắt rời | 0,66 | 48,7 | 36,5 |
+| JODIE, cộng dồn | 0,64 | 67,0 | 41,9 |
+
+- **Không do mô hình.** Ở t0 (chưa có SEU) mọi bản đều có NMI 3,1. Ngay cả Louvain chạy trên từng snapshot cũng chỉ khớp nhãn ở mức 10,8, và mọi phương pháp ở E6 (3,9–8,4) đều nằm sát trần này.
+- **wiki-Elec: nhãn tĩnh gắn với giai đoạn thời gian.** Trong mỗi snapshot rời, một cụm chiếm 41–87% số nút hoạt động (số cụm hiệu dụng 1,7–3,8, dù k truyền vào là 5–19), và Q của nhãn bằng khoảng 0 ở snapshot 0, 2, 4. Cắt cộng dồn nâng trần lên 44,6, nhưng paper không nói cách cắt snapshot.
+- **JODIE khớp mô tả của paper hơn.** Paper (Appendix C) mô tả "mạng chỉnh sửa hai phía user–trang", đúng là JODIE. Bảng 1 đếm theo lượt tương tác: Dublin khớp đúng 415.912 lượt, và JODIE có 157.474 lượt ≈ 162.000. Số nút: JODIE 9.227, paper 8.400. Quy tắc đổi nguồn ở bước 1 lại tính bậc trên cạnh duy nhất, nên đã loại JODIE. Trên JODIE, nhãn không gắn với thời gian (mỗi cụm lớn giữ cùng tỉ lệ qua 5 snapshot), Q của nhãn là 0,66, mỗi bước có 30–47% nút mới. MF thường đạt 36,5, nằm trong khoảng baseline của paper (28,6–44,6); trần Louvain 48,7, gần với 50,4 của DyG-MF trong paper.
+- **Bản thân nhãn vàng phụ thuộc thuật toán.** Trên đồ thị gộp, Louvain với seed khác chỉ khớp nhãn ở 61–71 (wiki-Elec) và 72–78 (JODIE); label propagation 63 và 58; greedy modularity 48 và 48. Nhãn DYNMOGA của paper cũng sẽ có sai khác cỡ này so với nhãn Louvain.
+- Cách chuẩn hóa NMI chỉ đổi vài điểm (wiki-Elec, MF thường, cắt rời: 6,6 với max, 11,9 với min), không giải thích được khoảng cách 40 điểm.
+- Giới hạn: chưa chạy DyG-MF trên JODIE. "Wikipedia của paper = JODIE" mới là suy luận, chưa được tác giả xác nhận. Đổi sang JODIE là quyết định sau khi đã thấy điểm wiki-Elec, nên phải ghi rõ như vậy.
+
+## F. Minh họa từng bước (một lần chạy, không phải bằng chứng mới)
+
+Hình: `results/figures/steps/<dataset>/dyg_mf__vs__w_o_seu/` (A0-A7, B1-B4, `meta.json`), sinh bằng `python scripts/visualize_steps.py --dataset all --method "DyG-MF" --compare "w/o SEU"`, máy local, seed 0, config hiện tại (r = 32, β = 20, BR `subset_c`, μ = 16%). Snapshot t được chọn tự động: snapshot có nhiều nút đổi cụm bị SEU bỏ sót nhất.
+
+| | t | Nút đổi cụm bị bỏ sót ở t | Nút theo dấu | DyG-MF gán đúng | w/o SEU gán đúng |
+|---|---|---|---|---|---|
+| SYN-FIX | 4 | 2/12 | 57, 88 | 0/2 | 2/2 |
+| SYN-VAR | 3 | 14/32 | 10, 27, 46 | 0/3 | 3/3 |
+| Birth-Death | 5 | 33/41 | 1033, 1118, 33 | 1/3 | 3/3 |
+
+- **F1. Nút bị bỏ sót giữ nguyên hàng C nên giữ nhãn cũ.** Hình B2: hàng C ở t của các nút này trùng hệt hàng ở t-1, và cụm đọc ra là cụm cũ (SYN-VAR: cả ba nút 0 → 6 vẫn được đoán 0). Bản bỏ SEU cập nhật hàng C và đoán đúng cụm mới. Đây là minh họa cho B1-B3, không thêm bằng chứng.
+- **F2. Số trong hình khớp CSV, trừ chỗ đổi β.** NMI từng snapshot của DyG-MF trùng `exp3_ablation_seu.csv` (seed 0) trên SYN-FIX và SYN-VAR; Birth-Death lệch tối đa 0,04 ở 2 snapshot. SYN-VAR w/o SEU snapshot 6 cho 98,13 so với 99,06 trong CSV. Nguyên nhân: `exp3_*.csv` chạy ở `8b1e488` (`v4-merge`) với β = 0,1 cho SYN và β = 0 cho Birth-Death; `results/config.json` đổi sang β = 20, BR `subset_c` từ `buoc1-chon-r`. Chạy code hiện tại với β = 0,1 cho đúng số trong CSV. Vậy `exp3_*.csv` (và bảng "Known result" trong AGENTS.md) là số của config cũ, chưa chạy lại với config hiện tại.
+- **F3. Recall trong A3 khác `seu_recall` trên Birth-Death vì nút mới.** SYN khớp (0,9167 và 0,7266). Birth-Death: A3 bỏ nút mới xuất hiện có nhãn, trung bình theo snapshot 26,7%; `seu_recall` tính cả các nút đó, ra 0,1925, đúng CSV. Mỗi bước có 57-226 nút mới có nhãn, SEU chọn 15-22% trong số đó.
+- Thời gian: OpenBLAS ở máy local mặc định 22 luồng làm Birth-Death chậm 3,4 lần (3 snapshot: 169 s, so với 50 s ở 4 luồng); script đặt mặc định 4 luồng. Cả 3 dataset, hai phương pháp: 7,5 phút.
+- Giới hạn của hình: màu là cách duy nhất phân biệt cụm trong hình node-link. Kiểm tra bảng 8 màu (`palette_audit.py`, skill scientific-visualization): 4/8 màu tương phản dưới 3:1 với nền trắng, 11/28 cặp khó phân biệt khi in đen trắng. Có chú thích màu, không có ký hiệu thay thế.
 
 ## Giả thuyết đã bị bác bỏ
 

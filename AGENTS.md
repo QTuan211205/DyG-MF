@@ -21,8 +21,10 @@ python reproduction/improve.py                 # our SEU changes and BR vs reado
 python reproduction/hypotheses.py              # hypotheses H1-H7 on seeds 200-209, writes results/hypotheses/ (--only seu|beta|speed|report)
 python -m pytest tests -q                      # unit tests for reproduction/
 python scripts/make_notebook.py                # copies reproduction/ and the config into notebooks/kaggle_dygmf_reproduction.ipynb; run after editing either
-python scripts/run_birthdeath_8k.py --generate DIR                # 8,000-node Birth-Death graph from the authors' generator (Linux only)
+python scripts/run_birthdeath_8k.py --generate DIR                # 8,000-node Birth-Death graph from Greene's generator binary in the authors' repo (Linux only)
 python scripts/run_birthdeath_8k.py --data DIR --method "DyG-MF"  # one-seed pilot on that graph, writes results/birthdeath_8k/
+python scripts/diagnose_real_nmi.py --wiki-elec DIR --jodie FILE  # label and structure checks on real data, no DyG-MF (findings E7), run on Kaggle
+python reproduction/runlog.py FILE...                              # CRLF-safe SHA-256 for the Kaggle hash check
 ```
 
 Run from repo root or anywhere — the script adds the repo root to `sys.path` and imports `reproduction.*` as a package.
@@ -41,7 +43,7 @@ Experiments run on Kaggle through the Kaggle MCP server (`mcp__kaggle__*`), not 
 
 Before every run:
 
-1. **Estimate the run time.** Use `Step_s` in `results/runs.csv` for the closest N and method, or time a small probe, then multiply by snapshots x methods x seeds. Say what the estimate is based on. A Kaggle CPU session took about 4x as long as a probe on the local machine with the same number of parallel jobs. Cost grows about 8x when N doubles on dense matrices.
+1. **Estimate the run time.** Use `Step_s` in `results/runs.csv` for the closest N and method, or time a small probe, then multiply by snapshots x methods x seeds. Say what the estimate is based on. A Kaggle CPU session took about 4x as long as a probe on the local machine with the same number of parallel jobs. Time local probes with `OPENBLAS_NUM_THREADS=4`: OpenBLAS here defaults to 22 threads, which made 3 Birth-Death snapshots take 169 s instead of 50 s (1 thread: 92 s). Cost grows about 8x when N doubles on dense matrices.
 2. **Check the quota.** Call `get_accelerator_quota` for the weekly GPU/TPU hours used and left. It does not cover CPU sessions: for those, compare the estimate with the 12-hour session limit and count the notebooks already running.
 3. **Compare the two and tell the user** the estimate, the quota left and the session limit. Start only if the estimate fits with about 30% to spare. If it does not, split the run by method or seed, reduce it, or ask the user.
 
@@ -49,9 +51,11 @@ The code is numpy/scipy and runs on CPU only, so keep `enableGpu` false: a GPU s
 
 When running:
 
-- Keep notebooks private (`isPrivate: true`). Check that the code on Kaggle matches the local files, by hash, before a long run.
+- Keep notebooks private (`isPrivate: true`). Check that the code on Kaggle matches the local files, by hash, before a long run. Get the hashes with `python reproduction/runlog.py FILE...` (`file_hash`, CRLF turned into LF): git on this machine checks files out with CRLF, Kaggle stores LF, so a raw `sha256sum` never matches.
 - Attach the output of another notebook with `kernelDataSources`; the `kernelDataSourcesSetter` field is ignored.
+- `save_notebook` needs the slug with the owner, `swifttwist/<name>`; a bare name is rejected.
 - Print scores after each snapshot: the log is empty while a session runs, but an interrupted run keeps what was printed.
+- The MCP cannot stop a running session: `cancel_notebook_session` needs a session id that no tool returns, and the kernel id is refused. `get_notebook_session_status` shows only the latest version. So a bad run cannot be stopped from here; ask the user to stop it in the Kaggle UI (notebook, Versions, Stop). Smoke-test locally first and read the timing: a smoke test that is much slower than expected is a bug, not noise.
 - Afterwards download the CSVs and add the runs to `results/runs.csv` with `Where` = `Kaggle`.
 
 ## Architecture
@@ -100,11 +104,13 @@ Do not tune on test seeds to hide the gap to the paper, and do not report `prev_
 
 `models.py` also has the `StandardMF` and spectral baselines. `metrics.py`: NMI, NF1 (cdlib definition), ARI, Macro-F1 (Hungarian), modularity. `report.py` builds the report from the CSVs. `hypotheses.py` tests why results deviate, with a frozen config (`br="full"`, not `results/config.json`) and thresholds fixed in `docs/superpowers/plans/2026-12-16-hypothesis-validation.md`.
 
+`scripts/visualize_steps.py` draws PNG figures of each step from one real run (`results/figures/steps/`). Its helper `scripts/steps_trace.py` copies the landmark and SEU selection logic of `DyGMF.fit_predict`: after changing `fit_predict`, run `tests/test_visualize_steps.py`, and fix the script, not the test, if `test_recompute_matches_model` fails.
+
 ### MATLAB (`matlab/Algorithm/`)
 
 `esP.m` handles the first snapshot and `dyesP.m` the later ones. `PMI.m`, `standard_MF.m`, `run_experiments.m` and `Initialize3.m` were added by this repo, not by the paper's authors. `matlab/Initialization/*.p` are encrypted landmark-selection strategies.
 
-Datasets: `reproduction/dataset.py` generates SYN-FIX (128 nodes, 4 communities) and SYN-VAR (256 nodes, 4 to 8 communities) per Appendix C. `load_birthdeath` reads the 2,394-node Birth-Death sample that `scripts/prepare_birthdeath.py` extracts from `data/birthdeath_100k/`. `real_dataset.py` loads the unlabeled Flickr sample. `data/birthdeath_100k/` (formerly `Dirth-Death/`) holds the authors' birth-death benchmark (`*.edges`, `*.comm` per timestep). `data/samples/` holds the two samples; the full Flickr files are not committed.
+Datasets: `reproduction/dataset.py` generates SYN-FIX (128 nodes, 4 communities) and SYN-VAR (256 nodes, 4 to 8 communities) per Appendix C. `load_birthdeath` reads the 2,394-node Birth-Death sample that `scripts/prepare_birthdeath.py` extracts from `data/birthdeath_100k/`. `real_dataset.py` loads the unlabeled Flickr sample. `data/birthdeath_100k/` (formerly `Dirth-Death/`) holds the authors' birth-death benchmark (`*.edges`, `*.comm` per timestep) and the generator binary `bench_birthdeath`. That generator is not the authors': it is Derek Greene's dynamic benchmark generator (gen-dynamic-20161220, http://mlg.ucd.ie/dynamic/, GPL v2, based on the Lancichinetti-Fortunato LFR code; cite Greene, Doyle, Cunningham, ASONAM 2010). The `.stats` files of the 100K data show communities of 200 nodes and a topology mixing parameter of 0, not the paper's 40-60 communities and mixing 0.2. `data/samples/` holds the two samples; the full Flickr files are not committed.
 
 `matlab/Baselines/` holds DYNMOGA (mostly `.p` p-code, not editable) and NE2NMF MATLAB code; other baselines listed in README must be obtained from their authors/repos.
 
@@ -113,6 +119,21 @@ Datasets: `reproduction/dataset.py` generates SYN-FIX (128 nodes, 4 communities)
 `results/runs.csv` is the append-only log of every version: dataset, how it was cut or generated, data hash, effective parameters, scores. `run_experiments.py` adds rows to it after each run (`--version NAME --note TEXT`). Never edit old rows, and compare two rows only when `Data_hash` matches. What each version changed: `docs/versions.md`.
 
 Numbers come from running the current code (`results/*.csv`, `results/summary_report.md`). If this file or `docs/findings.md` disagrees with the CSVs, the CSVs win. `results/cross_run/` compares Tuan's code and ours before the merge; no script in the repo regenerates it. Slides in `presentation/` are derived and may be stale: never use them to check, justify or preserve a result.
+
+## Known bugs
+
+Every bug found in code gets a regression test that stays in `tests/`, named in this table. Add a row when a new one is found. Bugs in method or data choice cannot be unit-tested: they get a rule here instead.
+
+| When | Bug | Rule now | Test |
+|---|---|---|---|
+| fixed in `47a0e78` | SYN-FIX had half the average degree of `gen_syn2.m` | port the generator exactly | `test_dataset.py::test_expected_degrees` |
+| fixed in `47a0e78` | metrics scored nodes whose true label is -1 | mask them | `test_metrics.py::test_nodes_without_true_label_are_ignored` |
+| 2026-12-16 | an earlier probe built SYN-VAR "keep edges" without snapshots 6-10 mirroring 5-1 | snapshots 6-10 are 5-1 in reverse | `test_dataset.py::test_keep_var_is_mirrored` |
+| 2026-12-18 | A2 sampling broke ties by label, so every seed reached the same region | tie-break in a random order from the sampling seed | `test_real_dataset.py::test_choose_samples_tier_one_limits_overlap` |
+| 2026-12-19 | `diagnose_real_nmi.py` ran Louvain once per node (`[louvain(G)[v] for v in nodes]`), hours on 7K nodes | compute a partition once, outside the loop | `test_diagnose_real_nmi.py::test_gold_stability_runs_louvain_once_per_seed` |
+| 2026-12-19 | Kaggle hash check failed on identical files (CRLF here, LF on Kaggle) | hash with `runlog.file_hash` | `test_runlog.py::test_file_hash_ignores_crlf` |
+| 2026-12-19 | the Wikipedia source rule measured degree on unique edges, but the paper's Table 1 counts interactions (Dublin matches 415,912 interactions), so JODIE, the dataset the paper describes, was dropped for wiki-Elec (findings E7) | match a real dataset to Table 1 by interactions as well as by the paper's description, before applying any threshold | none (data choice) |
+| 2026-12-19 | static labels from the aggregated graph can be tied to time periods (wiki-Elec: one community holds 41-87% of each snapshot), which caps NMI near 11 for any method | before running models on real data, check per snapshot the label entropy, the label modularity and the NMI of Louvain on that snapshot (`scripts/diagnose_real_nmi.py`) | none (data check) |
 
 ## Presentation standards
 - Slide text is Vietnamese.
