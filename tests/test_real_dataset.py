@@ -9,7 +9,6 @@ from reproduction import real_dataset as rd
 
 
 def ring_of_cliques(n_cliques, size, isolated=0):
-    """Cac clique noi vong bang mot canh; them vai clique rieng le khong noi voi phan con lai."""
     G = nx.Graph()
     for c in range(n_cliques + isolated):
         nodes = range(c * size, (c + 1) * size)
@@ -95,7 +94,6 @@ def test_choose_samples_tier_one_limits_overlap():
 
 
 def test_choose_samples_falls_back_without_duplicates():
-    # Moi mau lay 9/10 cum: hai mau khac nhau co Jaccard 0,8, khong qua duoc bac 1; bac 2 khong nhan mau trung het.
     G = ring_of_cliques(10, 10)
     labels = clique_labels(G, 10)
     samples, tier, info = rd.choose_samples(G, labels, set(), seeds=range(20), low=90, high=90, min_ratio=0.0)
@@ -115,7 +113,6 @@ def test_time_cuts_and_snapshots_are_clean():
     for A in graphs:
         assert A.dtype == np.uint8 and set(np.unique(A)) <= {0, 1}
         assert np.array_equal(A, A.T) and not A.diagonal().any()
-    # Nut khong co canh o snapshot do co nhan -1.
     for A, y in zip(graphs, truth):
         active = A.any(axis=1)
         assert (y[~active] == -1).all() and (y[active] >= 0).all()

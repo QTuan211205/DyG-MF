@@ -1,18 +1,3 @@
-"""
-Tim nguyen nhan NMI thap tren du lieu thuc (findings E7). Chi dung nhan, cau truc do thi, Louvain va MF thuong;
-khong chinh tham so nao cua DyG-MF theo ket qua nay.
-
-    python scripts/diagnose_real_nmi.py --wiki-elec data/real/wiki_elec_full --jodie data/real/raw/jodie_wikipedia.csv --out results/real/diagnose_nmi
-
-Voi moi bo du lieu:
-  1. Nhan trong tung snapshot: so cum co mat, ti le cum lon nhat, entropy.
-  2. Tran cau truc: modularity cua nhan vang tren snapshot; NMI(Louvain rieng tung snapshot, nhan vang); NMI(MF thuong, nhan vang).
-     Hai cach cat: roi (dang dung) va cong don (snapshot t = moi canh <= t).
-  3. Do nhay cua cach chuan hoa NMI (arithmetic, geometric, min, max) tren ket qua MF thuong.
-  4. Nhan gan voi giai doan: ti le nut hoat dong cua moi snapshot thuoc tung cum lon.
-  5. Do on dinh cua nhan vang tren do thi gop: Louvain seed khac, label propagation, greedy modularity (cham nhat, lam cuoi).
-JODIE: nhan = Louvain resolution 1,0 seed 0 tren do thi gop, 5 snapshot theo phan vi thoi gian, nhu wiki-Elec.
-"""
 import argparse
 import json
 import sys
@@ -39,7 +24,6 @@ def load_wiki_elec(folder):
 
 
 def load_jodie(path):
-    """User -> trang; trang duoc danh so sau user. Snapshot theo phan vi thoi gian tren moi luot (tinh ca luot lap)."""
     df = pd.read_csv(path, usecols=[0, 1, 2], header=0, names=["user", "item", "time"])
     u = df["user"].to_numpy()
     v = df["item"].to_numpy() + u.max() + 1
@@ -82,7 +66,6 @@ def modularity(G, nodes, label_of):
 
 
 def mf_labels(G, nodes, k, seed):
-    """MF thuong tren ma tran dac chi gom cac nut co canh o snapshot nay."""
     index = {v: i for i, v in enumerate(nodes)}
     A = np.zeros((len(nodes), len(nodes)))
     for a, b in G.edges():
@@ -141,10 +124,6 @@ def diagnose(name, edges, static, seed, out):
 
 
 def gold_stability(G, static, seeds=range(1, 5)):
-    """
-    NMI giua nhan vang va phan hoach khac tren do thi gop. Moi seed chay Louvain dung MOT lan
-    (ban dau goi louvain() cho tung nut: 7K nut x 4 seed, chay hang gio; tests/test_diagnose_real_nmi.py).
-    """
     nodes = np.array(sorted(G.nodes()))
     gold = static[nodes]
     stab = {"gold": label_stats(gold), "Q_gold": modularity(G, nodes, {v: static[v] for v in nodes}), "NMI_gold_vs_louvain_seed": []}
@@ -158,7 +137,6 @@ def gold_stability(G, static, seeds=range(1, 5)):
 
 
 def greedy_check(G, static):
-    """Greedy modularity (cham nhat, chay sau cung)."""
     nodes = np.array(sorted(G.nodes()))
     greedy = {v: c for c, m in enumerate(nx.community.greedy_modularity_communities(G)) for v in m}
     return {"NMI_gold_vs_greedy_modularity": float(nmi(static[nodes], np.array([greedy[v] for v in nodes]))),

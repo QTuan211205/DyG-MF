@@ -43,7 +43,7 @@ def test_position_past_flags_only_nodes_that_already_moved():
     block = np.kron(np.eye(2), np.ones((10, 10))) - np.eye(20)
     before, after = np.repeat([0, 1], 10), np.r_[1, np.zeros(9, int), np.ones(10, int)]
     graphs, parts = [block] * 3, [before, before, after]
-    assert np.allclose(dynamic_scores(graphs, parts, 1, window=(-1, 0), structure=False), 0)  # nut 0 chi doi o t=2
+    assert np.allclose(dynamic_scores(graphs, parts, 1, window=(-1, 0), structure=False), 0)
     assert dynamic_scores(graphs, parts, 2, window=(-1, 0), structure=False).argmax() == 0
 
 

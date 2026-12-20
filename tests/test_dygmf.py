@@ -20,7 +20,6 @@ def test_project_simplex():
     P = project_simplex(X)
     assert (P >= 0).all() and np.allclose(P.sum(axis=1), 1)
     assert np.allclose(project_simplex(P), P)
-    # Dieu kien toi uu cua phep chieu: <x - p, q - p> <= 0 voi moi q trong simplex.
     for q in np.eye(7):
         assert (((X - P) * (q - P)).sum(axis=1) <= 1e-9).all()
 
@@ -173,7 +172,6 @@ def test_nodes_without_edges_are_skipped():
 
 
 def test_subset_c_regularizes_only_nodes_outside_the_landmarks():
-    # Mot tap con, landmark khong co BR: chi nut ngoai landmark bi anh huong.
     graphs, _ = generate_syn_fix(100, T=2)
     out = DyGMF(seed=0, beta=100.0, br="subset_c").fit_predict(graphs, [4, 4])
     none = DyGMF(seed=0, variant="no_br").fit_predict(graphs, [4, 4])
@@ -209,7 +207,7 @@ def test_compact_start_has_low_rank_until_dynamic_landmarks_restart():
     graphs, truth = generate_syn_var(100, edges="keep")
     ks = [len(np.unique(y)) for y in truth]
     out = DyGMF(r=16, beta=0.0, init="compact", variant="oracle_seu").fit_predict(graphs[:3], ks[:3], truth)
-    assert np.ptp(out["C"][0][:, ks[0]:], axis=1).max() < 1e-12  # cac cot du giong het nhau
+    assert np.ptp(out["C"][0][:, ks[0]:], axis=1).max() < 1e-12
     assert np.linalg.matrix_rank(out["C"][0]) <= ks[0] + 1 < np.linalg.matrix_rank(out["C"][1])
     assert np.allclose(out["C"][1].sum(axis=1), 1)
 

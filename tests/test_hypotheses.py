@@ -36,8 +36,8 @@ def test_pick_beta_prefers_smaller_on_ties():
 def test_budget_rule_accepts_and_rejects():
     good = pd.DataFrame({"need": [24, 24, 12], "budget": [24, 21, 21], "recall": [1.0, 0.9, 1.0]})
     assert _budget_rule(good)[0]
-    assert not _budget_rule(good.assign(recall=[0.99, 0.9, 1.0]))[0]  # du cho ma van sot
-    assert not _budget_rule(good.assign(recall=[1.0, 1.0, 1.0]))[0]  # thieu cho ma khong sot
+    assert not _budget_rule(good.assign(recall=[0.99, 0.9, 1.0]))[0]
+    assert not _budget_rule(good.assign(recall=[1.0, 1.0, 1.0]))[0]
 
 
 def test_settings_are_unique():

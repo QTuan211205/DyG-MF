@@ -20,7 +20,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-# OpenBLAS mac dinh dung moi nhan (22 tren may nay): Birth-Death cham 3,4 lan so voi 4 luong. Dat truoc khi import numpy.
 for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_var, "4")
 
@@ -31,7 +30,6 @@ from scripts import steps_figures, steps_trace
 
 
 def slug(name):
-    """Ten thu muc an toan tren Windows; them _p khi ten goc co '+' de 'bo t+1' khong trung 'bo t 1'."""
     s = re.sub(r"_+", "_", re.sub(r"[^a-z0-9]", "_", name.lower())).strip("_")
     return s + "_p" if "+" in name else s
 
@@ -51,7 +49,6 @@ def _jsonable(value):
 
 
 def model_params(model):
-    """Thuoc tinh cau hinh cua model; bo trang thai (rng, C, H...) va thuoc tinh rieng."""
     state = (np.ndarray, list, dict, np.random.Generator)
     return {k: _jsonable(v) for k, v in vars(model).items() if not k.startswith("_") and not isinstance(v, state)}
 

@@ -1,8 +1,3 @@
-"""
-Dong bo notebooks/kaggle_dygmf_reproduction.ipynb voi ma nguon: moi o `%%writefile <file>` duoc ghi lai tu <file> trong repo.
-
-    python scripts/make_notebook.py
-"""
 import json
 from pathlib import Path
 

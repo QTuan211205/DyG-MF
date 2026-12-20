@@ -17,5 +17,4 @@ def test_main_method_is_the_paper_setting():
 def test_unlabeled_nodes_are_ignored():
     truth = [np.array([0, 0, 1, -1]), np.array([0, 1, -1, 1])]
     assert cluster_counts(truth) == [2, 2]
-    # Nut 1 doi cum, nut 3 moi co nhan, nut 2 mat nhan nen khong tinh.
     assert seu_recall([None, np.array([1])], truth) == 0.5

@@ -1,8 +1,3 @@
-"""
-Hinh PNG cho tung buoc cua DyG-MF (bo A) va hinh theo dau nut bi SEU bo sot (bo B), ve tu mot Trace (steps_trace.py).
-Moi ham tra ve matplotlib Figure, hoac raise Skip(ly do) khi buoc do khong co trong phuong phap.
-Mau phan loai: 8 o mac dinh da kiem dinh cua skill dataviz, gan co dinh theo nhan, khong lap lai.
-"""
 import math
 from pathlib import Path
 
@@ -25,7 +20,7 @@ from scripts import steps_trace as st
 
 PALETTE = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 GRAY, LIGHT, INK, INK2 = "#BDBDBD", "#E7E7E7", "#191919", "#666666"
-OVERFLOW = "#7F7F7F"  # nhan thu 9 tro di: khong sinh them mau
+OVERFLOW = "#7F7F7F"
 NODE_LINK_MAX = 300
 CMAP = "Blues"
 EDGE_NOTES = {"giu canh cua nut khong doi cum": "giữ cạnh", "sinh lai moi canh o moi snapshot": "sinh lại cạnh"}
@@ -35,17 +30,14 @@ plt.rcParams.update({"font.size": 9, "axes.titlesize": 10, "axes.edgecolor": "#C
 
 
 class Skip(Exception):
-    """Hinh khong ap dung cho phuong phap nay; str(e) la ly do."""
+    pass
 
-
-# ---------- tien ich chung ----------
 
 def label_colors(truth):
-    """Mau co dinh cho moi nhan >= 0 xuat hien o bat ky snapshot nao (theo thu tu nhan); -1 mau xam."""
     ids = sorted({int(v) for y in truth for v in np.unique(y) if v >= 0})
     colors = {i: (PALETTE[j] if j < len(PALETTE) else OVERFLOW) for j, i in enumerate(ids)}
     colors[-1] = GRAY
-    return colors  # nhan khong co trong bang (vd. cum khong ghep duoc) lay OVERFLOW qua _colors_for
+    return colors
 
 
 def _colors_for(labels, colors):
@@ -79,7 +71,6 @@ def _draw_graph(ax, A, pos, node_colors, ring=None, size=None, ring_color=INK):
 
 
 def _order(y):
-    """Thu tu nut theo nhan (nhan -1 cuoi cung), on dinh."""
     y = np.asarray(y)
     key = np.where(y < 0, y.max() + 1, y)
     return np.argsort(key, kind="stable")
@@ -104,7 +95,6 @@ def _heatmap(ax, X, title, vmin=0.0, vmax=None, cbar_label=None):
 
 
 def _cluster_legend(ax, ids, colors, extra=(), loc="upper left", title=None, below=False):
-    """below=True: chu thich nam duoi truc, khong de len nut cua do thi."""
     handles = [Patch(color=colors[i], label=f"cụm {i}") for i in ids if i >= 0][:8]
     handles += list(extra)
     where = {"loc": "upper center", "bbox_to_anchor": (0.5, 0.0), "ncol": 4} if below else {"loc": loc}
@@ -129,11 +119,10 @@ def footer(trace, t):
 
 def _finish(fig, text):
     top = 1.0
-    if fig._suptitle is not None:  # chua cho tieu de chinh: tight_layout khong tinh no, tieu de de len tieu de truc
+    if fig._suptitle is not None:
         lines = fig._suptitle.get_text().count("\n") + 1
         top = 1 - (0.22 * lines + 0.12) / fig.get_figheight()
     fig.tight_layout(rect=(0, 0.03, 1, top))
-    # dong chan nam duoi moi thu (ke ca chu thich dat duoi truc); luu voi bbox_inches="tight" thi khung tu gian ra
     renderer = fig.canvas.get_renderer()
     low = min([0.03] + [fig.transFigure.inverted().transform(ax.get_tightbbox(renderer))[0, 1] for ax in fig.axes])
     fig.text(0.01, low - 0.01, text, fontsize=7, color=INK2, ha="left", va="top")
@@ -145,7 +134,6 @@ def _node_link(trace):
 
 
 def _recall_series(trace):
-    """Recall theo snapshot 1..T-1; NaN khi khong co nut doi cum, de duong bi dut thay vi noi qua cho khong co so."""
     xs, ys = [], []
     for s in range(1, len(trace.truth)):
         moved = st.moved_nodes(trace.truth, trace.active, s)
@@ -159,15 +147,12 @@ def _nmi_series(trace):
 
 
 def _components(C, thr=1e-6):
-    """So thanh phan lien thong cua do thi hai phia nut-feature, nhu read_clusters."""
     n, r = C.shape
     rows, cols = np.where(C > thr)
     graph = coo_matrix((np.ones(len(rows)), (rows, n + cols)), shape=(n + r, n + r))
     labels = connected_components(graph, directed=False)[1][:n]
     return len(np.unique(labels))
 
-
-# ---------- bo A ----------
 
 def fig_input(trace, t):
     T, colors = len(trace.graphs), label_colors(trace.truth)
@@ -447,8 +432,6 @@ def fig_summary(trace, results_dir):
         return _finish(fig, f"{ds} · {method} · số liệu nhiều seed từ CSV, không phải từ lần chạy này")
     raise Skip(f"không có {method} cho {ds} trong exp3_ablation_seu.csv hay improve_*.csv")
 
-
-# ---------- bo B ----------
 
 def _footer_b(trace, compare, t):
     text = footer(trace, t) + f" · so với {compare.method}"

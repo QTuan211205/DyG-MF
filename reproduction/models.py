@@ -6,20 +6,14 @@ from scipy.linalg import eigh
 from sklearn.cluster import KMeans
 
 def compute_ppmi(A, window_size=2, b=1.0):
-    """
-    Compute Positive Pointwise Mutual Information (PPMI) matrix (NetMF style).
-    A: Adjacency matrix (n x n)
-    """
     n = A.shape[0]
     deg = np.sum(A, axis=1)
     deg[deg == 0] = 1e-12
     vol = np.sum(deg)
     
-    # Transition probability matrix P = D^-1 * A
     inv_D = 1.0 / deg
     P = A * inv_D[:, np.newaxis]
     
-    # Accumulate sum_{r=1}^T P^r * D^-1
     accum = np.zeros((n, n), dtype=np.float64)
     P_power = np.copy(P)
     for r in range(1, window_size + 1):
@@ -32,13 +26,11 @@ def compute_ppmi(A, window_size=2, b=1.0):
     val[val <= 1e-12] = 1e-12
     M = np.log(val) - np.log(b)
     M = np.maximum(M, 0)
-    # Symmetrize
     M = (M + M.T) / 2.0
     return M
 
 
 def on_connected(cluster, A, k):
-    """Phan cum cac nut co canh bang cluster(A, k); nut khong co canh nhan -1."""
     nodes = np.where(A.sum(axis=1) > 0)[0]
     labels = np.full(len(A), -1)
     labels[nodes] = cluster(A[np.ix_(nodes, nodes)], k)
@@ -46,7 +38,6 @@ def on_connected(cluster, A, k):
 
 
 class StandardMF:
-    """MF thuong: NMF doi xung tren toan bo PPMI cua tung snapshot roi K-means, khong dung thong tin thoi gian."""
 
     def __init__(self, max_iter=30, seed=0):
         self.max_iter, self.seed = max_iter, seed
@@ -71,7 +62,6 @@ class StandardMF:
 
 
 def spectral_clustering(A, n_clusters, seed=0):
-    """Spectral clustering tung snapshot: moc do do kho cua du lieu, khong dung thong tin thoi gian."""
     deg = np.maximum(A.sum(axis=1), 1e-12)
     _, vecs = eigh(A / np.sqrt(deg[:, None] * deg[None, :]))
     U = vecs[:, -n_clusters:]

@@ -1,11 +1,3 @@
-"""
-DyG-MF theo paper (arXiv:2502.06117): M_t ~ C_t H_t, C_t >= 0, C_t 1 = 1, H_t >= 0.
-
-Moi snapshot: chon landmark (Eq. 6-7) -> chon nut dong (Eq. 14) -> phan ra landmark (Eq. 15)
--> phan ra tung tap con (Eq. 10, 11, 16) co bi-clustering regularization -> doc cum tu C.
-
-Cho paper khong ghi ro va lua chon cua nhom: xem docs/superpowers/specs/2026-12-16-*.md, muc 5.
-"""
 import time
 
 import numpy as np
@@ -23,7 +15,6 @@ VARIANTS = ("full", "no_tsmf", "no_br", "no_seu", "random_seu", "oracle_seu", "p
 
 
 def project_simplex(X):
-    """Chieu tung hang cua X len {x >= 0, sum x = 1}."""
     S = -np.sort(-X, axis=1)
     css = np.cumsum(S, axis=1) - 1.0
     rho = (S - css / np.arange(1, X.shape[1] + 1) > 0).sum(axis=1)
@@ -32,15 +23,12 @@ def project_simplex(X):
 
 
 def _largest_eigenvalue(S):
-    """Tri rieng lon nhat cua ma tran doi xung; ma tran lon thi dung Lanczos thay vi tinh het moi tri rieng."""
     if len(S) <= 1500:
         return np.linalg.eigvalsh(S)[-1]
-    # Lanczos hoi tu tu duoi len: cong them 1% de buoc 1/L van an toan.
     return 1.01 * eigsh(S, k=1, which="LA", tol=1e-3, v0=np.ones(len(S), dtype=S.dtype), return_eigenvectors=False)[0]
 
 
 def _top_singular(B, k):
-    """k vector ky di lon nhat; ma tran lon thi qua ma tran Gram cua chieu nho hon."""
     k = min(k, min(B.shape))
     if min(B.shape) <= 64:
         U, _, Vt = np.linalg.svd(B, full_matrices=False)
@@ -53,11 +41,6 @@ def _top_singular(B, k):
 
 
 def biclustering(C, k):
-    """
-    Theorem 2 / Eq. 13. Vi C1 = 1, k vector rieng nho nhat cua Laplacian chuan hoa cua [[0, C], [C^T, 0]]
-    la k vector ky di lon nhat cua C D^{-1/2}. Tra ve (X, U) voi Tr(F^T L F) = sum C * X khi F co dinh,
-    va U la vector cua cac nut.
-    """
     d = np.sqrt(np.maximum(C.sum(axis=0), EPS))
     U, Vt = _top_singular(C / d, k)
     F, G = U / np.sqrt(2.0), Vt.T / np.sqrt(2.0) / d[:, None]
@@ -66,10 +49,6 @@ def biclustering(C, k):
 
 
 def read_clusters(C, k, seed=0, readout="spectral"):
-    """
-    Algorithm 1, dong 20: thanh phan lien thong neu co dung k, neu khong thi K-means tren vector nut.
-    readout="kmeans": K-means thang tren C nhu dyesP.m, khong dung do thi hai phia.
-    """
     if readout == "kmeans":
         return KMeans(n_clusters=k, random_state=seed, n_init=10).fit_predict(C)
     n, r = C.shape
@@ -84,7 +63,6 @@ def read_clusters(C, k, seed=0, readout="spectral"):
 
 
 def quadratic_gradient(Z, B, Y, linear, alpha=0.0, A=None, anchor=None):
-    """Gradient theo Z cua ||Y - Z B||^2 + <linear, Z> + alpha * ||Z A - anchor||^2."""
     grad = 2.0 * (Z @ (B @ B.T) - Y @ B.T) + linear
     if alpha > 0:
         grad += 2.0 * alpha * (Z @ A - anchor) @ A.T
@@ -92,7 +70,6 @@ def quadratic_gradient(Z, B, Y, linear, alpha=0.0, A=None, anchor=None):
 
 
 def _descend(Z, B, Y, project, steps, linear=0.0, alpha=0.0, A=None, anchor=None):
-    """Projected gradient voi buoc 1/L nen ham muc tieu khong tang."""
     if len(Z) == 0:
         return Z
     BB, YB = B @ B.T, Y @ B.T
@@ -121,15 +98,7 @@ class DyGMF:
             raise ValueError(f"tuy chon khong hop le: {seu_space}, {init}, {readout}")
         if init == "compact" and variant == "no_seu":
             raise ValueError("init='compact' can SEU")
-        # Ba tuy chon duoi day la cua nhom, gia tri dau la ban theo paper.
-        # seu_space: Eq. 14 tinh tren ma tran ke W_t ("adj") hay tren PPMI M_t ("ppmi").
-        # init "compact": snapshot dau chi co k cot khac nhau, cac cot con lai giong het nhau; landmark dong duoc khoi tao lai o moi buoc.
-        # Khong dung voi no_seu: o do khong co buoc khoi tao lai nen cac cot giong nhau khong bao gio tach ra.
         self.seu_space, self.init, self.readout = seu_space, init, readout
-        # "subset": Eq. 13, BR tren do thi nut-landmark P^i cua tung tap con (cach cua Tuan, giong dyesP.m);
-        # "subset_c": BR tren do thi nut-dac trung C^i cua tung tap con, ca nut dong lan nut tinh (Theorem 2-3, Fig. 2d);
-        # "full": BR tren toan bo C, ke ca landmark (ban truoc khi gop).
-        # w/o TSMF khong co tap con nao, nen BR tinh tren C.
         self.br = "full" if variant == "no_tsmf" else br
         self.r, self.alpha, self.lam = r, alpha, lam
         self.beta = 0.0 if variant == "no_br" else beta
@@ -140,15 +109,10 @@ class DyGMF:
         self.seu_window, self.seu_structure = ((-1, 0), False) if variant == "prev_seu" else (tuple(seu_window), seu_structure)
 
     def fit_predict(self, graphs, ks, truth=None):
-        """
-        graphs: list ma tran ke; ks: so cum tung snapshot; truth chi dung cho variant 'oracle_seu'.
-        Tra ve dict: labels, times, dynamic, landmarks, C, H (moi muc la list theo snapshot).
-        """
         if max(ks) > self.r:
             raise ValueError("r phai >= so cum lon nhat")
         self.rng = np.random.default_rng(self.seed)
         n, T = len(graphs[0]), len(graphs)
-        # V_t la cac nut co canh; nut khong co canh giu embedding cu, khong tinh vao ngan sach, va co nhan -1.
         active = [np.where(A.sum(axis=1) > 0)[0] for A in graphs]
         M, selected = {}, {}
 
@@ -191,11 +155,10 @@ class DyGMF:
             out["times"].append(time.perf_counter() - start)
             for key, value in (("labels", labels), ("dynamic", dynamic), ("landmarks", landmarks), ("C", C), ("H", H)):
                 out[key].append(value)
-            M.pop(t - 1, None)  # buoc sau chi con can M[t] va M[t + 1]
+            M.pop(t - 1, None)
         return out
 
     def _compact_start(self, H, k):
-        """k cot dau ngau nhien, cac cot con lai bang 0: chung luon bang nhau, nen snapshot dau co hang nhieu nhat k + 1."""
         C = np.zeros(H.T.shape, self.dtype)
         C[:, :k] = self.rng.dirichlet(np.ones(k), len(C))
         H = H.copy()
@@ -203,7 +166,6 @@ class DyGMF:
         return C, H
 
     def _restart(self, C, H, nodes, scale):
-        """Khoi tao lai landmark dong, de chung khong bat dau tu cum cu."""
         C, H = C.copy(), H.copy()
         C[nodes] = self.rng.dirichlet(np.ones(self.r), len(nodes))
         H[:, nodes] = self.rng.random((self.r, len(nodes))) * scale
@@ -215,15 +177,13 @@ class DyGMF:
         is_dynamic = np.zeros(len(C), dtype=bool)
         is_dynamic[dynamic] = True
 
-        # Phan II: M00 ~ Phi Psi, chi cap nhat landmark dong (Eq. 15).
         du = U[is_dynamic[U]]
         M00 = M[np.ix_(U, U)]
         if len(du):
             pos = np.searchsorted(U, du)
             for _ in range(self.n_iter):
                 H[:, du] = _descend(H[:, du].T, C[U].T, M00[:, pos].T, _nonneg, self.inner_steps).T
-                # O snapshot dau, cac nut ngoai landmark chua co embedding nen BR chi tinh tren landmark.
-                linear = 0.0  # Eq. 15 khong co BR
+                linear = 0.0
                 if self.beta and self.br == "full":
                     placed = U if first else nodes
                     linear = self.beta * biclustering(C[placed], k)[0][np.searchsorted(placed, du)]
@@ -234,10 +194,8 @@ class DyGMF:
         if len(others) == 0:
             return C, H
 
-        # Phan III: C^i = P^i Phi, H^i = Psi Q^i, chi cap nhat nut dong (Eq. 10, 11, 16).
         Phi, Psi = C[U].copy(), H[:, U].copy()
         subsets = np.array_split(self.rng.permutation(others), self.n_subsets)
-        # Phan tu xap xi dung cho tap con khac (Eq. 11): M^ij ~ P^i M00 Q^j; nut tinh dung thang C, H da co.
         right, left = np.zeros((len(U), len(C)), self.dtype), np.zeros((len(C), len(U)), self.dtype)
         if self.n_subsets > 1:
             fixed = others[~is_dynamic[others]] if first else others
@@ -247,7 +205,6 @@ class DyGMF:
             idx = np.sort(idx)
             dyn = idx[is_dynamic[idx]]
             if len(dyn):
-                # O snapshot dau, tap con chua xu ly chua co embedding nen khong tinh vao Eq. 11.
                 known = np.setdiff1d(np.concatenate(done), idx) if done else np.array([], dtype=int)
                 P, Q = self._factorize_subset(M, C, H, C_prev, U, idx, dyn, known, Phi, Psi, right, left, k, alpha, first, nodes)
                 if self.n_subsets > 1:
@@ -257,10 +214,6 @@ class DyGMF:
         return C, H
 
     def _factorize_subset(self, M, C, H, C_prev, U, idx, dyn, known, Phi, Psi, right, left, k, alpha, first, nodes):
-        """
-        Cap nhat tai cho C[dyn], H[:, dyn]. Moi tich deu di qua Phi/Psi (r chieu) nen khong phai lap ma tran |U| x |U|
-        trong vong lap; phan Eq. 11 khong doi trong vong lap nen chi tinh mot lan.
-        """
         PhiPhi, PsiPsi = Phi.T @ Phi, Psi @ Psi.T
         K, T = right[:, known], left[known]
         KK, TT = K @ K.T, T.T @ T
@@ -270,7 +223,6 @@ class DyGMF:
         MPsi, PhiM = M_dU @ Psi.T, Phi.T @ M_Ud
 
         def update_P(P, G, Y, steps, linear=0.0):
-            # ||Y - P Phi B||^2 voi G = B B^T, Y = target B^T (da gom so hang tuyen tinh va alpha).
             step = 1.0 / (2.0 * (np.linalg.eigvals(G @ PhiPhi).real.max() + lip_K) + EPS)
             for _ in range(steps):
                 grad = ((P @ Phi) @ G - Y) @ Phi.T + linear

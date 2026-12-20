@@ -8,7 +8,6 @@ from scripts import run_real as runner
 
 
 def small_dynamic_graph():
-    """SYN-FIX nho, them nut moi o snapshot sau de co ca nut moi lan nut da gap."""
     graphs, truth = generate_syn_fix(100, T=3, edges="keep")
     graphs = [A.astype(np.uint8) for A in graphs]
     graphs[0][:10] = 0

@@ -1,9 +1,3 @@
-"""
-Chay lai cac thi nghiem DyG-MF.
-
-    python reproduction/run_experiments.py --tune   # chon r tren seed validation (tune.py), ghi results/config.json
-    python reproduction/run_experiments.py          # dung config da khoa, chay tren seed test, ghi CSV va bao cao
-"""
 import argparse
 import json
 import os
@@ -31,28 +25,26 @@ RESULTS = ROOT / "results"
 TEST_SEEDS = (0, 1, 2, 3, 4)
 N_JOBS = min(os.cpu_count() or 1, 6)
 HARD = "SYN-FIX (gen_syn2)"
-HARD_REGEN = "SYN-FIX (gen_syn2, sinh lai canh)"  # dung thiet lap SYN-FIX cua Tuan
+HARD_REGEN = "SYN-FIX (gen_syn2, sinh lai canh)"
 BIRTH = "Birth-Death"
 BIRTH_SUBSETS = 10
 
 DATASETS = {
     "SYN-FIX": lambda s: generate_syn_fix(s, edges="keep"),
     "SYN-VAR": lambda s: generate_syn_var(s, edges="keep"),
-    BIRTH: lambda s: load_birthdeath(),  # du lieu co dinh, seed chi doi khoi tao mo hinh
+    BIRTH: lambda s: load_birthdeath(),
     HARD: lambda s: generate_syn_fix(s, "gen_syn2", edges="keep"),
     "SYN-FIX (sinh lai canh)": lambda s: generate_syn_fix(s),
     "SYN-VAR (sinh lai canh)": lambda s: generate_syn_var(s),
     HARD_REGEN: lambda s: generate_syn_fix(s, "gen_syn2"),
 }
-# Nguon va cach sinh/cat tung bo, ghi vao results/runs.csv. Doi DATASETS thi doi ca o day.
 KEEP, REGEN = "giu canh cua nut khong doi cum", "sinh lai moi canh o moi snapshot"
 NEWMAN, GEN_SYN2 = "tu sinh, Appendix C", "tu sinh, theo gen_syn2.m"
 DATA_NOTES = {
     "SYN-FIX": (NEWMAN, KEEP), "SYN-VAR": (NEWMAN, KEEP), HARD: (GEN_SYN2, KEEP),
     "SYN-FIX (sinh lai canh)": (NEWMAN, REGEN), "SYN-VAR (sinh lai canh)": (NEWMAN, REGEN), HARD_REGEN: (GEN_SYN2, REGEN),
-    BIRTH: ("mau cat tu ban 100K cua tac gia", None),  # cach cat doc tu file di kem mau
+    BIRTH: ("mau cat tu ban 100K cua tac gia", None),
 }
-# Ten trong bao cao -> tham so khac voi cau hinh chinh.
 METHODS = {
     "DyG-MF": {},
     "DyG-MF (mu=20%)": {"dynamic_frac": 0.20},
@@ -68,7 +60,6 @@ METHODS = {
 
 
 def params_for(config, dataset):
-    """Tham so DyGMF cho mot dataset: moi bo dung chung cau hinh, rieng Birth-Death chia 10 tap con."""
     return {**config, "n_subsets": BIRTH_SUBSETS} if dataset == BIRTH else dict(config)
 
 
@@ -86,7 +77,6 @@ def cluster_counts(truth):
 
 
 def score_run(labels, truth, times=None, **info):
-    """Mot dong cho moi snapshot."""
     times = times if times is not None else [np.nan] * len(labels)
     return [{**info, "Snapshot": t, **evaluate_clustering(y, p), "Time_s": s}
             for t, (y, p, s) in enumerate(zip(truth, labels, times))]
@@ -100,7 +90,6 @@ def _ablation_job(dataset, method, seed, config):
 
 
 def experiment_1_and_3(config, datasets=None):
-    """Reproduce theo snapshot va ablation: cung mot lan chay cho moi bien the. Thoi gian o day do khi chay song song, khong dung de so sanh."""
     done = parallel(_ablation_job, [(d, m, s, config) for d in (datasets or DATASETS) for m in METHODS for s in TEST_SEEDS])
     print("[exp1+3] xong", flush=True)
     return pd.DataFrame([r for rows, _ in done for r in rows]), pd.DataFrame([r for _, r in done])
@@ -116,14 +105,12 @@ def _baseline_job(dataset, seed):
 
 
 def experiment_2():
-    """Cac moc so sanh: MF thuong va spectral tung snapshot."""
     done = parallel(_baseline_job, [(d, s) for d in DATASETS for s in TEST_SEEDS])
     print("[exp2] xong cac moc so sanh", flush=True)
     return pd.DataFrame([r for rows in done for r in rows])
 
 
 def experiment_scaling(config, sizes=(128, 512, 2048), T=3, repeats=3):
-    """Thoi gian moi buoc theo N, trung vi cua cac lan do (khong tinh snapshot dau, vi buoc dau moi phuong phap deu cap nhat moi nut)."""
     rows = []
     config = params_for(config, "SYN-FIX")
     for n in sizes:
@@ -152,10 +139,6 @@ def _tsmf_job(dataset, method, seed, config):
 
 
 def experiment_tsmf_only(config):
-    """
-    TSMF so voi MF toan ma tran: cung ham muc tieu va cung cach giai, tat SEU, BR va lam muot, nen chi con khac buoc chia khoi.
-    Thoi gian do rieng o H7 (hypotheses.py).
-    """
     done = parallel(_tsmf_job, [(d, m, s, config) for d in DATASETS for m in TSMF_SETUPS for s in TEST_SEEDS])
     print("[exp2] xong TSMF rieng", flush=True)
     return pd.DataFrame([r for rows in done for r in rows])
@@ -175,14 +158,12 @@ def _sensitivity_job(dataset, label, seed, config):
 
 
 def experiment_sensitivity(config):
-    """Do nhay, KHONG dung de chon cau hinh: ti le nut dong, cua so t+1 cua SEU, cua so PMI."""
     rows = parallel(_sensitivity_job, [(d, l, s, config) for d in ("SYN-FIX", "SYN-VAR", BIRTH) for l in SENSITIVITY for s in TEST_SEEDS])
     print("[exp3] xong do nhay", flush=True)
     return pd.DataFrame(rows)
 
 
 def log_run(config, ours, baselines, version=None, note="", path=runlog.RUNS):
-    """Ghi lan chay vao results/runs.csv: version, du lieu, tham so va diem cua tung dataset x phuong phap."""
     where = runlog.environment()
     rows = []
     for dataset in dict.fromkeys(ours["Dataset"]):

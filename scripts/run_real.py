@@ -1,9 +1,3 @@
-"""
-Buoc 3-4 cua plan docs/superpowers/plans/2026-12-18-real-datasets.md: chay mot phuong phap, mot seed mo hinh, tren
-do thi thuc da chuan bi boi scripts/prepare_real.py (edges.csv: t,u,v; nodes.csv: node,label).
-
-    python scripts/run_real.py --data data/real/wiki_elec_full --method "DyG-MF" --seed 0
-"""
 import argparse
 import sys
 import time
@@ -21,7 +15,6 @@ from reproduction.metrics import compute_modularity, evaluate_clustering
 from reproduction.models import StandardMF
 from reproduction.real_dataset import choose_r
 
-# Chot truoc khi xem diem: nhu Birth-Death 8K, r theo quy tac choose_r tren so cum lon nhat.
 PARAMS = dict(beta=20.0, alpha=0.1, dynamic_frac=0.16, n_subsets=10, br="subset_c", dtype=np.float32)
 METHODS = {"DyG-MF": {}, "w/o TSMF": {"variant": "no_tsmf"}, "w/o BR": {"variant": "no_br"}, "w/o SEU": {"variant": "no_seu"},
            "PPMI, bo t+1": {"seu_space": "ppmi", "seu_window": (-1, 0)}, "SEU so voi t-1": {"variant": "prev_seu"},
@@ -32,7 +25,6 @@ KMEANS_ROW = "w/o BR (K-means)"
 
 
 def load(folder):
-    """Snapshot khong cong don; nhan tinh cua nut, -1 neu nut khong co canh o snapshot do."""
     folder = Path(folder)
     edges = pd.read_csv(folder / "edges.csv")
     static = pd.read_csv(folder / "nodes.csv")["label"].to_numpy()
@@ -71,7 +63,6 @@ def run(folder, method, seed, out):
     original = dygmf.read_clusters
 
     def logged(C, k, *args):
-        # In diem ngay sau moi snapshot, de phien bi dung giua chung van con ket qua.
         labels, t = original(C, k, *args), step[0]
         if method == "w/o BR":
             kmeans.append(original(C, k, seed, "kmeans"))

@@ -1,14 +1,11 @@
-"""Sinh results/summary_report.md. Moi con so deu doc tu CSV; chi bang cua paper la nhap tay (Table 2)."""
 import json
 from pathlib import Path
 
 import pandas as pd
 
-# arXiv:2502.06117, Table 2 (NMI, NF1), thang 0-100.
 PAPER = {
     "SYN-FIX": {"DyG-MF": (100, 100), "w/o TSMF": (100, 100), "w/o BR": (99.0, 99.5), "w/o SEU": (99.8, 99.8)},
     "SYN-VAR": {"DyG-MF": (100, 100), "w/o TSMF": (100, 100), "w/o BR": (88.9, 71.8), "w/o SEU": (96.5, 94.8)},
-    # Paper dung ban 30 nghin nut, o day la tap con 2394 nut.
     "Birth-Death": {"DyG-MF": (99.9, 90.2), "w/o TSMF": (99.9, 90.3), "w/o BR": (97.3, 78.2), "w/o SEU": (98.9, 88.2)},
 }
 CHOICES = [
@@ -27,7 +24,6 @@ CHOICES = [
 
 
 def _per_seed(df, keys):
-    """Trung binh theo snapshot cho tung seed, roi trung binh +/- do lech chuan giua cac seed (thang 0-100)."""
     metrics = [c for c in ("NMI", "NF1", "ARI", "MacroF1", "Recall") if c in df]
     g = df.groupby(keys + ["Seed"], sort=False)[metrics].mean().groupby(level=list(range(len(keys))), sort=False)
     mean, std = g.mean() * 100, g.std() * 100
@@ -91,7 +87,6 @@ def write_report(results):
     L += ["### TSMF rieng so voi MF toan ma tran", "",
           "Cung ham muc tieu va cach giai, tat SEU, BR va lam muot; chi khac buoc chia khoi. NMI tren seed test:", ""]
     mean, std = _per_seed(tsmf, ["Dataset", "Method"])
-    # Khong dung unstack(sort=False): pandas tren Kaggle co the gan sai nhan hang va cot.
     quality = _fmt(mean["NMI"], std["NMI"]).unstack().loc[list(dict.fromkeys(tsmf["Dataset"])), list(dict.fromkeys(tsmf["Method"]))]
     L += [_table(quality.reset_index()), ""]
     speed_file = results / "hypotheses" / "speed.csv"

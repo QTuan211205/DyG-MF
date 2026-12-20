@@ -1,16 +1,3 @@
-"""
-Chay tren bo Birth-Death 8000 nut sinh bang data/birthdeath_100k/bench_birthdeath (chi chay tren Linux).
-Bo sinh nay KHONG phai cua tac gia DyG-MF: do la ban build Linux cua bo sinh do thi dong cua Derek Greene
-("Dynamic Benchmark Network Generator - Non-Overlapping Version", goi gen-dynamic-20161220 tai http://mlg.ucd.ie/dynamic/,
-GPL v2), viet dua tren bo sinh LFR cua Lancichinetti va Fortunato. Trich dan: Greene, Doyle, Cunningham, ASONAM 2010.
-Tac gia DyG-MF chi de san file chay nay trong repo cua ho.
-
-Tham so theo mo ta Birth-30K trong paper, thu nho con 8000 nut: 40 cong dong, bac trung binh 100, toi da 200, 20% canh ra ngoai cum,
-moi buoc 5% cong dong sinh va 5% mat, khong co nut tu doi cum (p=0).
-
-    python scripts/run_birthdeath_8k.py --generate DIR --seed 1   # sinh du lieu
-    python scripts/run_birthdeath_8k.py --data DIR --out OUT --method "DyG-MF"
-"""
 import argparse
 import os
 import subprocess
@@ -31,7 +18,6 @@ from reproduction.models import StandardMF
 
 GENERATOR = ROOT / "data" / "birthdeath_100k" / "bench_birthdeath"
 FLAGS = "-N 8000 -k 100 -maxk 200 -muw 0.2 -s 10 -minc 165 -maxc 240 -birth 2 -death 2 -p 0".split()
-# Chot truoc khi xem ket qua: r la luy thua cua 2 nho nhat >= 39 cum, beta va cach tinh BR theo paper, mu = 16%.
 PARAMS = dict(r=64, beta=20.0, alpha=0.1, dynamic_frac=0.16, n_subsets=10, br="subset_c", dtype=np.float32, seed=0)
 METHODS = {"DyG-MF": {}, "w/o SEU": {"variant": "no_seu"}, "SEU so voi t-1": {"variant": "prev_seu"},
            "PPMI, bo t+1": {"seu_space": "ppmi", "seu_window": (-1, 0)}, "MF thuong": None}
@@ -39,7 +25,6 @@ FILES = {"DyG-MF": "full", "w/o SEU": "no_seu", "SEU so voi t-1": "prev_seu", "P
 
 
 def load(folder, T=10):
-    """Doc *.timeline, *.comm, *.edges. Nhan la cong dong theo suot thoi gian; -1 la nut khong thuoc cong dong nao."""
     folder = Path(folder)
     history = []
     for line in (folder / "birthdeath.timeline").read_text().splitlines():
@@ -71,7 +56,6 @@ def run(folder, method, out):
     original = dygmf.read_clusters
 
     def logged(C, k, *args):
-        # In diem ngay sau moi snapshot, de phien bi dung giua chung van con ket qua.
         labels, t = original(C, k, *args), step[0]
         active = graphs[t].any(axis=1)
         nmi = evaluate_clustering(truth[t][active], labels)["NMI"]

@@ -1,24 +1,3 @@
-"""
-Trich mot tap con nho cua bo Birth-Death (thu muc data/birthdeath_100k/, 100K nut, 10 snapshot)
-de chay duoc voi ma tran day du n x n.
-
-Cach chon (giu nguyen su kien sinh/chet cong dong cua bo goc):
-  1. Doc birthdeath.timeline -> moi "meta-community" M_k va chi so cong dong cua no o moi t.
-  2. Voi moi cong dong MOI SINH (khong co o t=1), tim cong dong DANG CHET da dong gop
-     nhieu nut nhat cho no -> mot cap (chet -> sinh).
-  3. Lay n_pairs cap co thoi diem chet o giua chuoi thoi gian + n_stable cong dong ton tai
-     suot 10 snapshot (chon ngau nhien theo seed).
-  4. Tap nut = hop moi thanh vien cua cac cong dong da chon o moi thoi diem.
-     Nhan o thoi diem t = chi so cong dong da chon chua nut do, hoac -1 neu nut khong ton tai
-     / dang o cong dong khong duoc chon (bi bo qua khi danh gia).
-  5. Canh o thoi diem t = do thi con cam sinh tren tap nut.
-
-Dau ra: data/samples/birthdeath_sample_edges.csv (t,u,v) va data/samples/birthdeath_sample_labels.csv,
-kem data/samples/birthdeath_sample_info.json ghi lai cach cat (results/runs.csv doc file nay).
-
-Mau 2394 nut dang co trong repo duoc cat voi seed=0. Chay script voi seed mac dinh hien tai (42) se ghi de bang mot mau khac
-(2446 nut), khi do phai chay lai moi thi nghiem Birth-Death.
-"""
 import os
 import json
 import collections
@@ -63,9 +42,8 @@ def main(n_pairs=3, n_stable=4, seed=42):
             if (tb - 1) in d and m != b:
                 src[m] = len(members(m, tb - 1) & members(b, tb))
         parent, cnt = src.most_common(1)[0]
-        if max(tl[parent]) < T:  # nguon chinh la mot cong dong dang chet
+        if max(tl[parent]) < T:
             pairs.append((parent, b, max(tl[parent]), cnt))
-    # uu tien cac cap chet o giua chuoi (de thay ro truoc/sau su kien)
     pairs.sort(key=lambda x: abs(x[2] - T / 2))
     pairs = pairs[:n_pairs]
 

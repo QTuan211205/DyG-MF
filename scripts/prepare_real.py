@@ -1,10 +1,3 @@
-"""
-Buoc 2 cua plan docs/superpowers/plans/2026-12-18-real-datasets.md: nhan Louvain, chon 3 mau "cum lien ke",
-cat 5 snapshot va kiem tra cau truc, truoc khi chay bat ky mo hinh nao. Chay tren may (do thi thua).
-
-    python scripts/prepare_real.py --out data/real/wiki_elec            # 3 mau A2 (da bo, xem findings E4)
-    python scripts/prepare_real.py --full --out data/real/wiki_elec_full  # toan do thi, Louvain resolution 1,0
-"""
 import argparse
 import json
 import sys
@@ -61,7 +54,6 @@ def main():
         seed = next(s["seed"] for s in info if np.array_equal(s["nodes"], nodes))
         summary["samples"].append({"seed": seed, "size": len(nodes), "inter_ratio": rd.inter_ratio(G, labels, nodes), **stats,
                                    "jaccard": [rd.jaccard(nodes, other) for other in samples]})
-        # Luu canh theo snapshot (chi so trong mau) de notebook doc lai dung do thi nay.
         rows = [(t, u, v) for t, A in enumerate(graphs) for u, v in zip(*np.nonzero(np.triu(A)))]
         pd.DataFrame(rows, columns=["t", "u", "v"]).to_csv(out / f"sample{i}_edges.csv", index=False)
         pd.DataFrame({"node": nodes, "label": [labels[v] for v in nodes]}).to_csv(out / f"sample{i}_nodes.csv", index=False)
@@ -76,10 +68,6 @@ def main():
 
 
 def prepare_full(raw, out):
-    """
-    Toan do thi (chot 2026-12-18, truoc khi co diem mo hinh): nhan Louvain modularity chuan (resolution 1,0, khong tran
-    co cum), 5 snapshot khong cong don theo phan vi thoi gian. Ghi edges.csv (t,u,v theo chi so nut), nodes.csv, summary.json.
-    """
     edges = rd.load_wiki_elec(raw)
     G = rd.aggregate_graph(edges)
     labels, resolution, excluded = rd.louvain_labels(G, max_size=np.inf, resolutions=(1.0,))

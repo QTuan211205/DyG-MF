@@ -1,9 +1,3 @@
-"""
-Kiem chung cac gia thuyet H1-H7, nguong chot truoc trong docs/superpowers/plans/2026-12-16-hypothesis-validation.md.
-
-    python reproduction/hypotheses.py                               # chay het
-    python reproduction/hypotheses.py --only seu|beta|speed|report  # chay tung phan
-"""
 import argparse
 import math
 import os
@@ -36,12 +30,10 @@ WINDOWS = {SYMMETRIC: (-1, 0, 1), PAST: (-1, 0)}
 
 
 def load_config():
-    """Cau hinh da khoa luc kiem chung; khong doc results/config.json de ket qua chay lai khong doi theo cau hinh moi."""
     return {"r": 32, "beta": 100.0, "alpha": 10.0, "br": "full"}
 
 
 def needed(truth, t):
-    """So nut doi cum o buoc t hoac t+1: cac nut ma cua so t-1, t, t+1 cua Eq. 14 deu cham diem cao."""
     moved = truth[t] != truth[t - 1]
     if t + 1 < len(truth):
         moved = moved | (truth[t + 1] != truth[t])
@@ -49,7 +41,6 @@ def needed(truth, t):
 
 
 def step_recall(dynamic, truth):
-    """Recall tung buoc; bo cac buoc khong co nut doi cum."""
     rows = []
     for t in range(1, len(truth)):
         moved = np.where(truth[t] != truth[t - 1])[0]
@@ -59,7 +50,6 @@ def step_recall(dynamic, truth):
 
 
 def wins(df, better, worse, metric="NMI"):
-    """So seed ma `better` > `worse` (hoa khong tinh). `better`, `worse` la dict cot -> gia tri."""
     pick = lambda cond: df[np.logical_and.reduce([df[c] == v for c, v in cond.items()])].set_index("Seed")[metric]
     a, b = pick(better), pick(worse)
     if not (a.index.is_unique and b.index.is_unique and set(a.index) == set(b.index) and len(a)):
@@ -84,10 +74,7 @@ def parallel(function, jobs):
     return Parallel(n_jobs=8)(delayed(function)(*job) for job in jobs)
 
 
-# ---------------------------------------------------------------- H1-H4
-
 def seu_settings():
-    """(dataset, moves, edges, mu, window, structure), khong trung."""
     both = ("SYN-FIX", "SYN-VAR")
     grid = [(d, 1, e, mu, SYMMETRIC, True) for d in both for e in ("regen", "keep") for mu in (0.16, 0.20)]
     grid += [(d, 1, "keep", mu, SYMMETRIC, True) for d in both for mu in (0.16, 0.18, 0.1875, 0.20, 0.23, 0.25, 0.30)]
@@ -115,8 +102,6 @@ def run_seu_grid():
     return grid
 
 
-# ---------------------------------------------------------------- H5-H6
-
 def _hard_job(edges, beta, variant, mu, seed, config):
     graphs, truth = make_data("SYN-FIX", seed, edges, "gen_syn2")
     score, steps = evaluate(graphs, truth, seed, **{**config, "beta": beta}, variant=variant, dynamic_frac=mu)
@@ -124,7 +109,6 @@ def _hard_job(edges, beta, variant, mu, seed, config):
 
 
 def pick_beta(table):
-    """NMI trung binh cao nhat; hoa thi lay beta nho hon."""
     mean = table.groupby("beta")["NMI"].mean().sort_index()
     return float(mean.index[int(np.argmax(mean.to_numpy()))])
 
@@ -145,10 +129,7 @@ def run_hard():
     return table
 
 
-# ---------------------------------------------------------------- H7
-
 def run_speed(sizes=(512, 1024, 2048, 4096), fractions=(0.05, 0.10, 0.25, 0.50, 1.0), repeats=5):
-    """Chi bam gio phan phan ra mot snapshot (PPMI va K-means giong nhau o moi cau hinh). Ty le 1.0 = MF toan ma tran."""
     from threadpoolctl import threadpool_limits
     plain, rows = {**load_config(), "beta": 0.0, "alpha": 0.0}, []
 
@@ -178,8 +159,6 @@ def run_speed(sizes=(512, 1024, 2048, 4096), fractions=(0.05, 0.10, 0.25, 0.50, 
     return pd.DataFrame(rows)
 
 
-# ---------------------------------------------------------------- Ket luan
-
 def _budget_rule(steps):
     enough = steps["budget"] >= steps["need"]
     full, short = steps[enough]["recall"], steps[~enough]["recall"]
@@ -188,7 +167,6 @@ def _budget_rule(steps):
 
 
 def verdicts(seu, steps, hard, chosen_beta, speed):
-    """Moi gia thuyet mot dong (ID, gia thuyet, so do, ket luan), tinh theo nguong trong plan."""
     rows, both = [], ("SYN-FIX", "SYN-VAR")
     add = lambda i, text, ok, measured: rows.append({"ID": i, "Gia thuyet": text, "So do": measured, "Ket luan": "XAC NHAN" if ok else "BAC BO"})
     base = {"Moves": 1, "Window": SYMMETRIC, "Structure": True}

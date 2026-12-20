@@ -22,7 +22,6 @@ def close_figures():
 
 
 def small_graph():
-    """SYN-FIX 64 nut, 4 snapshot, giu canh; 6 nut khong co canh o snapshot 0 de di qua nhanh `active`."""
     graphs, truth = generate_syn_fix(0, n=64, T=4, edges="keep")
     graphs = [A.copy() for A in graphs]
     graphs[0][:6] = 0
@@ -33,10 +32,6 @@ def small_graph():
 
 @pytest.mark.parametrize("method", DRIFT_METHODS)
 def test_recompute_matches_model(method):
-    """
-    Test nay ton tai vi scripts/steps_trace.py chep logic cua DyGMF.fit_predict (prepare() va phan chon SEU).
-    Fail nghia la model da doi: sua steps_trace.py cho khop, khong sua test cho qua.
-    """
     graphs, truth = small_graph()
     model = DyGMF(seed=0, r=16, n_iter=2, n_subsets=2, **steps_trace.METHOD_PARAMS[method])
     tr = steps_trace.run_trace(graphs, truth, model)

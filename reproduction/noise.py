@@ -1,11 +1,3 @@
-"""
-Them canh nhieu (paper Sec. 5.3, Fig. 6) de kiem tra tac dung cua BR.
-
-    python reproduction/noise.py    # seed 300-309, dung results/config.json, ghi results/noise.csv
-
-H8, chot truoc khi chay: lay NMI trung binh o muc nhieu 20, 25, 30% cho tung seed. Dat khi DyG-MF thang w/o BR it nhat 9/10 seed
-tren ca SYN-FIX va SYN-VAR. Cap bo SEU va bo gen_syn2 chi bao cao them.
-"""
 import json
 import os
 import sys
@@ -45,7 +37,6 @@ PAIRS = (("DyG-MF", "w/o BR"), ("w/o SEU", "w/o SEU, w/o BR"))
 
 
 def add_noise_edges(graphs, fraction, seed):
-    """Moi snapshot them round(fraction * so canh) canh ngau nhien vao cac cap chua noi. Cung seed thi muc cao chua toan bo canh cua muc thap."""
     out = []
     for t, A in enumerate(graphs):
         u, v = np.where(np.triu(A == 0, 1))
@@ -68,7 +59,6 @@ def _job(make, dataset, level, method, seed, config):
 
 
 def compare(table):
-    """So co BR voi khong BR o muc nhieu cao, theo tung seed; hoa khong tinh la thang."""
     high = table[table["Noise"].isin(HIGH)].groupby(["Dataset", "Method", "Seed"], sort=False)["NMI"].mean()
     rows = []
     for dataset in dict.fromkeys(table["Dataset"]):

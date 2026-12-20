@@ -1,13 +1,8 @@
-"""Doc mang Flickr mau (data/samples/flickr_sample.csv) thanh cac snapshot cong don theo thoi gian. Khong co nhan that."""
 import numpy as np
 import pandas as pd
 
 
 def load_flickr(path, max_nodes=1000, num_snapshots=5):
-    """
-    Lay max_nodes nut co nhieu canh nhat. Flickr chi them canh, va phan lon canh cua file mau mang timestamp
-    cua lan crawl dau, nen snapshot 1 = lan crawl dau, cac snapshot sau cong don canh moi theo phan vi thoi gian.
-    """
     df = pd.read_csv(path)
     active = pd.concat([df["source"], df["target"]]).value_counts().head(max_nodes).index
     df = df[df["source"].isin(active) & df["target"].isin(active)]
@@ -26,17 +21,12 @@ def load_flickr(path, max_nodes=1000, num_snapshots=5):
     return graphs
 
 
-# ---------------------------------------------------------------------------
-# Du lieu thuc co nhan Louvain va mau "cum lien ke" (plan docs/superpowers/plans/2026-12-18-real-datasets.md).
-# Moi quy tac o day duoc chot truoc khi chay mo hinh; khong chinh theo diem.
-
 import gzip
 
 import networkx as nx
 
 
 def load_wiki_elec(path, last_year=2008):
-    """Canh nguoi bau -> ung vien cua wikiElec.ElecBs3. Bo phieu tu bau va cac luot co nam sai (sau last_year)."""
     rows, candidate = [], None
     with gzip.open(path, "rt", encoding="utf-8", errors="replace") as f:
         for line in f:
@@ -54,18 +44,12 @@ def load_wiki_elec(path, last_year=2008):
 
 
 def aggregate_graph(edges):
-    """Do thi gop moi thoi diem: vo huong, khong trong so, bo khuyen va canh lap."""
     G = nx.Graph()
     G.add_edges_from((u, v) for u, v in zip(edges["u"], edges["v"]) if u != v)
     return G
 
 
 def louvain_labels(G, max_size=1000, resolutions=(1.0, 1.5, 2.0, 3.0), seed=0):
-    """
-    Nhan tinh = Louvain tren do thi gop (thay DYNMOGA cua paper, cung toi da modularity).
-    Tang resolution den khi khong cum nao qua max_size; o muc cuoi van qua thi loai cum do khoi viec lay mau.
-    Tra ve (nhan theo nut, resolution da dung, tap nhan bi loai).
-    """
     for resolution in resolutions:
         communities = sorted(nx.community.louvain_communities(G, resolution=resolution, seed=seed), key=lambda c: (-len(c), min(c)))
         if max(map(len, communities)) <= max_size:
@@ -75,7 +59,6 @@ def louvain_labels(G, max_size=1000, resolutions=(1.0, 1.5, 2.0, 3.0), seed=0):
 
 
 def inter_ratio(G, labels, nodes=None):
-    """Ti le canh noi hai cum khac nhau, tren do thi con sinh boi nodes (mac dinh toan do thi)."""
     H = G if nodes is None else G.subgraph(nodes)
     if H.number_of_edges() == 0:
         return 0.0
@@ -88,11 +71,6 @@ def jaccard(a, b):
 
 
 def sample_adjacent_communities(G, labels, seed, low=3500, high=4500, excluded=()):
-    """
-    Mau A2: bat dau tu mot cum ngau nhien trong thanh phan lien thong lon nhat, moi lan them cum co nhieu canh noi
-    nhat sang phan da chon (hoa: cum nho hon, roi thu tu ngau nhien theo seed), chi xet cum co it nhat 1 canh noi. Dung khi cum
-    tiep theo lam vuot high hoac het cum ke. Tra ve cac nut da chon (sap xep); mau duoi low la khong hop le.
-    """
     excluded = set(excluded)
     members = {}
     for v, c in labels.items():
@@ -101,7 +79,6 @@ def sample_adjacent_communities(G, labels, seed, low=3500, high=4500, excluded=(
     starts = sorted({labels[v] for v in giant} - excluded)
     rng = np.random.default_rng(seed)
     chosen = {starts[rng.integers(len(starts))]}
-    # Pha hoa ngau nhien theo seed: pha hoa bang nhan keo moi seed ve cung mot vung.
     priority = dict(zip(sorted(members), rng.permutation(len(members))))
     size = len(members[next(iter(chosen))])
     links = {}
@@ -125,7 +102,6 @@ def sample_adjacent_communities(G, labels, seed, low=3500, high=4500, excluded=(
 
 
 def _greedy_distinct(pool, n):
-    """Bac 2 va 3: mau dau co ti le canh giua cum cao nhat, moi mau sau co Jaccard lon nhat voi cac mau da nhan nho nhat; bo mau trung het."""
     pool = sorted(pool, key=lambda s: (-s["ratio"], s["seed"]))
     taken = []
     while pool and len(taken) < n:
@@ -143,11 +119,6 @@ def _greedy_distinct(pool, n):
 
 
 def choose_samples(G, labels, excluded, seeds=range(20), n=3, low=3500, high=4500, min_ratio=0.8, max_jaccard=0.7):
-    """
-    Chon n mau theo ba bac (plan, phan "Chon 3 mau"). Tra ve (danh sach mang nut, bac da dung, thong tin moi seed).
-    Bac 1: ti le canh giua cum >= min_ratio * ti le toan do thi va Jaccard <= max_jaccard, xet seed theo thu tu.
-    Bac 2: bo gioi han Jaccard. Bac 3: bo ca nguong ti le. Bac 2 va 3 khong nhan mau trung het.
-    """
     full = inter_ratio(G, labels)
     info = []
     for seed in seeds:
@@ -169,15 +140,10 @@ def choose_samples(G, labels, excluded, seeds=range(20), n=3, low=3500, high=450
 
 
 def time_cuts(times, T=5):
-    """T-1 moc thoi gian: phan vi deu tren danh sach canh (tinh ca canh lap), dung chung cho moi mau."""
     return np.quantile(np.asarray(times), np.arange(1, T) / T)
 
 
 def cut_snapshots(edges, nodes, labels, cuts):
-    """
-    Snapshot khong cong don: canh co thoi diem t thuoc doan searchsorted(cuts, t, 'right'). Chi giu canh trong mau,
-    bo khuyen, gop canh lap, doi xung. Nhan that: nhan tinh cua nut, -1 neu nut khong co canh o snapshot do.
-    """
     nodes = np.asarray(nodes)
     index = pd.Series(np.arange(len(nodes)), index=nodes)
     inside = edges["u"].isin(index.index) & edges["v"].isin(index.index) & (edges["u"] != edges["v"])
@@ -195,7 +161,6 @@ def cut_snapshots(edges, nodes, labels, cuts):
 
 
 def structure_stats(graphs, truth):
-    """Kiem tra truoc khi chay mo hinh: nut co canh, ti le nut moi moi buoc, bac trung binh, ti le canh giua cum."""
     active = [A.any(axis=1) for A in graphs]
     stats = {"active": [int(a.sum()) for a in active],
              "new_share": [float((a & ~p).sum() / a.sum()) for p, a in zip(active, active[1:])],
@@ -209,5 +174,4 @@ def structure_stats(graphs, truth):
 
 
 def choose_r(ks, floor=32):
-    """r = max(floor, luy thua 2 nho nhat >= k lon nhat)."""
     return max(floor, 1 << int(np.ceil(np.log2(max(ks)))))

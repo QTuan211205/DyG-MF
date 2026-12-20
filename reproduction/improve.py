@@ -1,11 +1,3 @@
-"""
-Kiem chung cac cai tien cua nhom cho SEU (buoc 3 cua docs/superpowers/plans/2026-12-17-close-gap-to-paper.md). Khong phai phuong phap cua paper.
-
-    python reproduction/improve.py --only syn|readout|birthdeath    # dung results/config.json, ghi results/improve_*.csv
-
-Thiet ke chon tren seed 100-102. Nguong chot truoc khi chay: thang it nhat 9/10 seed tren MOI bo ghi trong CLAIMS, hoa khong tinh la thang.
-"gon": snapshot dau phan ra voi hang nhieu nhat k + 1, landmark dong khoi tao lai o moi buoc (DyGMF init="compact").
-"""
 import argparse
 import json
 import os
@@ -58,7 +50,6 @@ READOUT_METHODS = {name + suffix: {**variant, **change}
                    for name, variant in (("DyG-MF", {}), ("w/o SEU", {"variant": "no_seu"}))
                    for suffix, change in (("", {}), (", tat BR", NO_BR), (", doc bang K-means", KMEANS), (", tat BR, doc bang K-means", {**NO_BR, **KMEANS}))}
 NOISE_LEVELS = (0.20, 0.25, 0.30)
-# (gia thuyet, phuong phap duoc cho la tot hon, phuong phap doi chung, cac bo phai thang)
 CLAIMS = {
     "syn": (("H9", "Eq. 14 tren PPMI", "DyG-MF", (FIX_REGEN, VAR_REGEN)),
             ("H10", "PPMI, bo t+1", "SEU so voi t-1", (VAR, VAR_REGEN)),
@@ -89,12 +80,10 @@ def _job(make, dataset, level, method, change, seed, config):
 
 
 def wide(table, metric, methods, datasets):
-    """Khong dung unstack(sort=False): pandas tren Kaggle gan sai nhan hang va cot."""
     return table.pivot_table(index="Method", columns="Dataset", values=metric, dropna=False).reindex(index=list(methods), columns=list(datasets))
 
 
 def check(table, claims):
-    """Thang/thua theo tung seed; nhieu muc nhieu thi lay trung binh cac muc truoc."""
     mean = table.groupby(["Dataset", "Method", "Seed"], sort=False)["NMI"].mean().sort_index()
     rows = []
     for name, better, base, datasets in claims:
