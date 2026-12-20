@@ -19,7 +19,8 @@ python reproduction/run_experiments.py         # exp1-3 on test seeds 0-4, write
 python reproduction/noise.py                   # BR with 0-30% noisy edges (H8) on seeds 300-309, writes results/noise.csv (about 16 min on Kaggle)
 python reproduction/improve.py                 # our SEU changes and BR vs readout (H9-H13), seeds 300-319, writes results/improve_*.csv (about 25 min SYN, 30 min Birth-Death on Kaggle; --only syn|readout|birthdeath)
 python reproduction/hypotheses.py              # hypotheses H1-H7 on seeds 200-209, writes results/hypotheses/ (--only seu|beta|speed|report)
-python -m pytest tests -q                      # unit tests for reproduction/
+python -m pytest tests -q                      # unit tests for reproduction/, includes the lint check
+python scripts/lint.py                         # repo lint rules (no comments or docstrings, CRLF-safe file hashing, no loop-invariant Louvain)
 python scripts/make_notebook.py                # copies reproduction/ and the config into notebooks/kaggle_dygmf_reproduction.ipynb; run after editing either
 python scripts/run_birthdeath_8k.py --generate DIR                # 8,000-node Birth-Death graph from Greene's generator binary in the authors' repo (Linux only)
 python scripts/run_birthdeath_8k.py --data DIR --method "DyG-MF"  # one-seed pilot on that graph, writes results/birthdeath_8k/
@@ -82,13 +83,13 @@ Seeds: 100-102 for tuning, 0-4 for test, 200-209 (H1-H7) and 300-309 (H8-H11, H1
 
 Main setup: 16% dynamic nodes as in the paper, with a 20% row next to it. SYN graphs keep the edges of nodes that do not move (`edges="keep"`); this was chosen after seeing validation results and confirmed on seeds 200-209. `(sinh lai canh)` datasets resample every edge and stay in the report for comparison.
 
-Known result (seeds 0-4, NMI):
+Known result (seeds 0-4, NMI; run `buoc7-config-hien-tai`, current config):
 
 | | 16% dynamic | 20% dynamic | `no_seu` | Paper |
 |---|---|---|---|---|
 | SYN-FIX | 90.6 | 99.6 | 99.9 | 100 |
-| SYN-VAR | 76.8 | 85.0 | 99.5 | 100 |
-| Birth-Death sample | 71.8 | 72.7 | 100.0 | 99.9 (30K nodes, not comparable) |
+| SYN-VAR | 76.7 | 85.0 | 99.5 | 100 |
+| Birth-Death sample | 71.9 | 72.7 | 100.0 | 99.9 (30K nodes, not comparable) |
 
 `docs/findings.md` has the evidence and limits of each finding, and the claims that are not confirmed. Check it before stating a conclusion. Main points:
 
@@ -98,7 +99,7 @@ Known result (seeds 0-4, NMI):
 - The Birth-Death sample has no edges between labeled communities, so connected components alone give NMI 100. The 100 of `no_seu` there does not show that the factorization is good.
 - Step 3 (`results/improve_*.csv`): Eq. 14 on PPMI without t+1 gains 7-35 points over the paper's version on SYN and reaches 97.6 on the Birth-Death sample (one graph). `init="compact"` helps on SYN-VAR and gen_syn2 but lowers Birth-Death. No SEU version reliably beats `no_seu` (H13 failed).
 - H12 passed because of the bipartite readout, not the BR term: do not cite it as evidence for BR.
-- Do not claim that BR has no effect. `no_br` is close to `full` on SYN, also with 5-30% noisy edges (H8 failed, `results/noise.csv`). But the paper tests noise on Birth-Death-30K and Dublin, and our `no_br` still reads clusters with the bi-clustering singular vectors. On Birth-Death every beta tied at 100 on the validation snapshot, so beta=0 was picked by the tie rule and BR is off.
+- Do not claim that BR has no effect. `no_br` is close to `full` on SYN, also with 5-30% noisy edges (H8 failed, `results/noise.csv`). But the paper tests noise on Birth-Death-30K and Dublin, and our `no_br` still reads clusters with the bi-clustering singular vectors. On Birth-Death every beta tied at 100 on the validation snapshot, so `v4-merge` ran with beta=0 and BR off; the current config (beta=20, `subset_c`) moves NMI by under 0.1 there (findings D5).
 
 Do not tune on test seeds to hide the gap to the paper, and do not report `prev_seu` or `norm_seu` as the paper's method.
 
@@ -122,7 +123,7 @@ Numbers come from running the current code (`results/*.csv`, `results/summary_re
 
 ## Known bugs
 
-Every bug found in code gets a regression test that stays in `tests/`, named in this table. Add a row when a new one is found. Bugs in method or data choice cannot be unit-tested: they get a rule here instead.
+Every correction becomes a lint rule in `scripts/lint.py`, checked by `tests/test_lint.py`: not a comment, not a new line in this file. Only when a lint rule cannot express it does it become a regression test in `tests/`. The rows below predate this rule.
 
 | When | Bug | Rule now | Test |
 |---|---|---|---|
@@ -130,8 +131,8 @@ Every bug found in code gets a regression test that stays in `tests/`, named in 
 | fixed in `47a0e78` | metrics scored nodes whose true label is -1 | mask them | `test_metrics.py::test_nodes_without_true_label_are_ignored` |
 | 2026-12-16 | an earlier probe built SYN-VAR "keep edges" without snapshots 6-10 mirroring 5-1 | snapshots 6-10 are 5-1 in reverse | `test_dataset.py::test_keep_var_is_mirrored` |
 | 2026-12-18 | A2 sampling broke ties by label, so every seed reached the same region | tie-break in a random order from the sampling seed | `test_real_dataset.py::test_choose_samples_tier_one_limits_overlap` |
-| 2026-12-19 | `diagnose_real_nmi.py` ran Louvain once per node (`[louvain(G)[v] for v in nodes]`), hours on 7K nodes | compute a partition once, outside the loop | `test_diagnose_real_nmi.py::test_gold_stability_runs_louvain_once_per_seed` |
-| 2026-12-19 | Kaggle hash check failed on identical files (CRLF here, LF on Kaggle) | hash with `runlog.file_hash` | `test_runlog.py::test_file_hash_ignores_crlf` |
+| 2026-12-19 | `diagnose_real_nmi.py` ran Louvain once per node (`[louvain(G)[v] for v in nodes]`), hours on 7K nodes | compute a partition once, outside the loop | lint `expensive-in-loop`; `test_diagnose_real_nmi.py::test_gold_stability_runs_louvain_once_per_seed` |
+| 2026-12-19 | Kaggle hash check failed on identical files (CRLF here, LF on Kaggle) | hash with `runlog.file_hash` | lint `raw-hash`; `test_runlog.py::test_file_hash_ignores_crlf` |
 | 2026-12-19 | the Wikipedia source rule measured degree on unique edges, but the paper's Table 1 counts interactions (Dublin matches 415,912 interactions), so JODIE, the dataset the paper describes, was dropped for wiki-Elec (findings E7) | match a real dataset to Table 1 by interactions as well as by the paper's description, before applying any threshold | none (data choice) |
 | 2026-12-19 | static labels from the aggregated graph can be tied to time periods (wiki-Elec: one community holds 41-87% of each snapshot), which caps NMI near 11 for any method | before running models on real data, check per snapshot the label entropy, the label modularity and the NMI of Louvain on that snapshot (`scripts/diagnose_real_nmi.py`) | none (data check) |
 
