@@ -34,7 +34,8 @@ def describe_data(datasets, name, source, split, seeds):
             "K": str(min(ks)) if min(ks) == max(ks) else f"{min(ks)}-{max(ks)}", "Edges": round(float(np.mean(edges))), "Data_hash": data_hash(datasets)}
 
 
-OPTIONS = {"seu_space": "adj", "seu_window": (-1, 0, 1), "seu_structure": True, "init": "dense", "readout": "spectral"}
+OPTIONS = {"seu_space": "adj", "seu_window": (-1, 0, 1), "seu_structure": True, "init": "dense", "readout": "spectral",
+           "tsmf_mode": "paper", "solver": "pgd", "br_solver": "svd", "n_jobs_subsets": 1, "sparse_ppmi": False}
 EQ14_OPTIONS = {"seu_space", "seu_window", "seu_structure"}
 
 

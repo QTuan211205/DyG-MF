@@ -15,13 +15,18 @@ from reproduction import dygmf
 from reproduction.dygmf import DyGMF
 from reproduction.metrics import evaluate_clustering
 from reproduction.models import StandardMF
+from reproduction.noise import add_active_noise_edges
 
 GENERATOR = ROOT / "data" / "birthdeath_100k" / "bench_birthdeath"
 FLAGS = "-N 8000 -k 100 -maxk 200 -muw 0.2 -s 10 -minc 165 -maxc 240 -birth 2 -death 2 -p 0".split()
 PARAMS = dict(r=64, beta=20.0, alpha=0.1, dynamic_frac=0.16, n_subsets=10, br="subset_c", dtype=np.float32, seed=0)
-METHODS = {"DyG-MF": {}, "w/o SEU": {"variant": "no_seu"}, "SEU so voi t-1": {"variant": "prev_seu"},
+METHODS = {"DyG-MF": {}, "w/o BR": {"variant": "no_br"}, "w/o SEU": {"variant": "no_seu"},
+           "w/o SEU, w/o BR": {"variant": "no_seu", "beta": 0.0},
+           "SEU so voi t-1": {"variant": "prev_seu"},
            "PPMI, bo t+1": {"seu_space": "ppmi", "seu_window": (-1, 0)}, "MF thuong": None}
-FILES = {"DyG-MF": "full", "w/o SEU": "no_seu", "SEU so voi t-1": "prev_seu", "PPMI, bo t+1": "ppmi_past", "MF thuong": "standard_mf"}
+FILES = {"DyG-MF": "full", "w/o BR": "no_br", "w/o SEU": "no_seu", "w/o SEU, w/o BR": "no_seu_no_br",
+         "SEU so voi t-1": "prev_seu", "PPMI, bo t+1": "ppmi_past", "MF thuong": "standard_mf"}
+KMEANS_ROW = "w/o BR (K-means)"
 
 
 def load(folder, T=10):
@@ -48,15 +53,19 @@ def load(folder, T=10):
     return graphs, truth
 
 
-def run(folder, method, out):
+def run(folder, method, out, noise=0.0, noise_seed=0):
     graphs, truth = load(folder)
+    if noise > 0:
+        graphs = add_active_noise_edges(graphs, noise, noise_seed)
     ks = [len(np.unique(y[y >= 0])) for y in truth]
-    slug = FILES[method]
-    start, step = time.perf_counter(), [0]
+    slug = FILES[method] if noise <= 0 else f"{FILES[method]}_noise{int(round(noise * 100))}"
+    start, step, kmeans = time.perf_counter(), [0], []
     original = dygmf.read_clusters
 
     def logged(C, k, *args):
         labels, t = original(C, k, *args), step[0]
+        if method == "w/o BR":
+            kmeans.append(original(C, k, PARAMS["seed"], "kmeans"))
         active = graphs[t].any(axis=1)
         nmi = evaluate_clustering(truth[t][active], labels)["NMI"]
         print(f"{method} t{t + 1}: NMI {100 * nmi:.1f} | {time.perf_counter() - start:.0f}s", flush=True)
@@ -75,6 +84,8 @@ def run(folder, method, out):
     rows = []
     for t, (y, labels, seconds) in enumerate(zip(truth, result["labels"], result["times"])):
         row = {"Method": method, "Snapshot": t, **evaluate_clustering(y, labels), "Time_s": seconds}
+        if noise > 0:
+            row["Noise"] = noise
         if t and "dynamic" in result:
             moved = np.where((y != truth[t - 1]) & (y >= 0))[0]
             picked = np.isin(moved, result["dynamic"][t])
@@ -82,6 +93,13 @@ def run(folder, method, out):
             row.update(Moved=len(moved), Dynamic=len(result["dynamic"][t]), Recall=picked.mean(),
                        NMI_moved=evaluate_clustering(y[moved], labels[moved])["NMI"], NMI_stay=evaluate_clustering(y[stay], labels[stay])["NMI"])
         rows.append(row)
+        if kmeans:
+            full = np.full(len(y), -1)
+            full[graphs[t].any(axis=1)] = kmeans[t]
+            k_row = {"Method": KMEANS_ROW, "Snapshot": t, **evaluate_clustering(y, full), "Time_s": seconds}
+            if noise > 0:
+                k_row["Noise"] = noise
+            rows.append(k_row)
     Path(out).mkdir(parents=True, exist_ok=True)
     table = pd.DataFrame(rows)
     table.to_csv(Path(out) / f"{slug}.csv", index=False)
@@ -96,12 +114,14 @@ def main():
     parser.add_argument("--data")
     parser.add_argument("--out", default=str(ROOT / "results" / "birthdeath_8k"))
     parser.add_argument("--method", choices=list(METHODS), action="append")
+    parser.add_argument("--noise", type=float, default=0.0)
+    parser.add_argument("--noise-seed", type=int, default=0)
     args = parser.parse_args()
     if args.generate:
         os.makedirs(args.generate, exist_ok=True)
         subprocess.run([str(GENERATOR), *FLAGS, "-seed", str(args.seed)], cwd=args.generate, check=True, stdout=subprocess.DEVNULL)
     for method in args.method or []:
-        run(args.data or args.generate, method, args.out)
+        run(args.data or args.generate, method, args.out, noise=args.noise, noise_seed=args.noise_seed)
 
 
 if __name__ == "__main__":

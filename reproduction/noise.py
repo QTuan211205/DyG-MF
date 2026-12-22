@@ -47,6 +47,56 @@ def add_noise_edges(graphs, fraction, seed):
     return out
 
 
+def add_active_noise_edges(graphs, fraction, seed):
+    if fraction <= 0:
+        return [A.copy() for A in graphs]
+    out = []
+    batch = 65536
+    for t, A in enumerate(graphs):
+        B = A.copy()
+        active = np.where(A.any(axis=1))[0]
+        n_act = len(active)
+        if n_act < 2:
+            out.append(B)
+            continue
+        m = np.count_nonzero(A) // 2
+        max_pairs = n_act * (n_act - 1) // 2
+        n_add = min(round(fraction * m), max_pairs - m)
+        if n_add <= 0:
+            out.append(B)
+            continue
+        rng = np.random.default_rng([seed, t])
+        one = B.dtype.type(1)
+        if n_act <= 1000 or m + n_add > max_pairs // 2:
+            sub = A[np.ix_(active, active)]
+            iu, iv = np.where(np.triu(sub == 0, 1))
+            pick = rng.permutation(len(iu))[:n_add]
+            u, v = active[iu[pick]], active[iv[pick]]
+            B[u, v] = B[v, u] = one
+        else:
+            added = 0
+            while added < n_add:
+                i = rng.integers(0, n_act, size=batch)
+                j = rng.integers(0, n_act, size=batch)
+                diff = i != j
+                a = np.minimum(i[diff], j[diff])
+                b = np.maximum(i[diff], j[diff])
+                ua, ub = active[a], active[b]
+                free = B[ua, ub] == 0
+                a, b = a[free], b[free]
+                if len(a) == 0:
+                    continue
+                keys = a.astype(np.int64) * n_act + b.astype(np.int64)
+                _, first = np.unique(keys, return_index=True)
+                first.sort()
+                take = first[: n_add - added]
+                u, v = active[a[take]], active[b[take]]
+                B[u, v] = B[v, u] = one
+                added += len(take)
+        out.append(B)
+    return out
+
+
 def _job(make, dataset, level, method, seed, config):
     graphs, truth = make(seed)
     graphs, ks = add_noise_edges(graphs, level, seed), [len(np.unique(y)) for y in truth]
