@@ -1,183 +1,301 @@
-# Design System — Slide thuyết trình DyG-MF
+# Design System — DyG-MF Slide Deck (v3.0 · `ui-ux-pro-max` × `shadcn/ui`)
 
-Bộ tiêu chuẩn bắt buộc cho mọi slide, hình vẽ, biểu đồ và bảng kết quả trong thư mục `presentation/` (và mọi hình xuất từ `reproduction/` dùng để đưa vào slide).
+Hệ thống thiết kế v3.0 hợp nhất hướng dẫn từ hai skill:
+- **`ui-ux-pro-max`** (`nextlevelbuilder/ui-ux-pro-max-skill`): chọn phong cách **`Swiss Modernism 2.0`**, bảng màu gốc học thuật, quy tắc biểu đồ đa chuỗi, thang chữ và danh mục kiểm định UX/accessibility.
+- **`shadcn/ui`** (`shadcn-ui/ui`): kiến trúc **semantic tokens theo cặp `name` / `name-foreground` dùng OKLCH**, thang `--radius` chuẩn style **`nova`** kết hợp phân cấp tiêu đề kiểu **`sera`**, và danh mục component primitives có cấu trúc rõ ràng (`Card`, `Badge`, `Table`, `Alert`, `Separator`, `Progress`, `Button`, `Chart`).
 
-**Style gốc:** `Revisiting_Dynamic_Graph_Clustering_v7.pptx`. Mọi màu, font, kích thước và hình khối dưới đây lấy từ file này (đo trên slide 13,33 × 7,5 in, quy đổi sang canvas HTML 1280 × 720 px: 1 pt ≈ 1,33 px, 1 in = 96 px).
-
-**Nguyên tắc gốc:** mỗi slide trả lời một câu hỏi của người nghe và nối sang bước tiếp theo của bài. Văn phong trung tính, mô tả bằng số liệu và nguồn (xem mục 4).
-
----
-
-## 1. Khung sườn chuẩn (Master Layout)
-
-### Slide bìa (Title Slide)
-- **Nền:** trắng, có một hình tròn lớn viền mảnh `#EFEFEF` kèm bóng mờ, căn giữa, cao tràn slide (rộng ~82% slide).
-- **Tiêu đề:** tên bài báo, căn giữa trong hình tròn, font tiêu đề (mục 4) đậm, ~81 px, màu `#14304F`, 3 dòng.
-- **Ngay dưới tiêu đề:** hàng chip mục lục, gồm 4–5 phần. Chip là hình viên thuốc (bo tròn 50%), nền `#E4F2F3`, chữ `#0E7C86` đậm ~19 px. Bản HTML: bấm vào chip thì nhảy tới slide đầu của phần đó.
-- **Dưới chip:** dòng nguồn `Li et al. · ACM Web Conference (WWW '25) · arXiv:2502.06117`, ~21 px, màu `#6B7785`.
-
-### Slide nội dung (Cấu trúc 3 tầng)
-| Tầng | Vị trí (trên 1280 × 720) | Nội dung |
-| --- | --- | --- |
-| **Header** | top 29 px, cao ~64 px | **Huy hiệu tròn** đường kính 60 px, nền `#0E7C86`, số mục màu trắng (font tiêu đề, đậm, 29 px) + **tiêu đề mục** (font tiêu đề, đậm, 40 px, `#14304F`), đặt cạnh huy hiệu. Không kẻ đường phân cách dưới header. **Không có dòng takeaway.** |
-| **Dòng dẫn** *(tùy chọn)* | top ~104 px | 1 dòng mô tả nội dung slide (định nghĩa, số lượng, nguồn), 21–24 px. Cụm từ khóa in đậm màu `#0E7C86` hoặc `#14304F`. **Chỉ mô tả, không kết luận.** VD: "**11 dataset:** 6 đồ thị tổng hợp và 5 đồ thị thực (Table 1)". |
-| **Body** | từ ~155 px đến ~660 px | Theo đúng 1 trong 5 mẫu bố cục ở mục 2. Lề trái/phải 48 px. |
-| **Footer** | top ~674 px | Trái: `DyG-MF`, 13 px, `#6B7785`. Phải: `X / N`, 15 px, `X` đậm `#14304F`, `/ N` màu `#6B7785`. Không kẻ đường phân cách. |
-
-**Quy tắc header:**
-- Tiêu đề là tên mục, ngắn gọn (VD: "Related Works", "Input – Dữ liệu đầu vào"), không viết thành câu kết luận.
-- **Một mục trải trên nhiều slide** thì giữ cùng số mục và thêm hậu tố chữ: `5`, `5b`, `5c`. Không đánh số lại các mục sau.
-
-### Thẻ (card)
-Mọi khối nội dung là thẻ bo góc ~12 px, **không viền**. Tiêu đề thẻ đậm ~21 px, màu theo loại thẻ. Gạch đầu dòng cùng màu với tiêu đề thẻ.
-
-| Loại thẻ | Nền | Tiêu đề / bullet | Dùng cho |
-| --- | --- | --- | --- |
-| **Thẻ hạn chế** | `#FCEFE0` | `#C86A1A` | Hạn chế, vấn đề của phương pháp cũ |
-| **Thẻ chính** | `#E4F2F3` | `#0E7C86` | Cải tiến của DyG-MF, khái niệm chính, đầu ra |
-| **Thẻ trung tính** | `#F1F4F7` | `#14304F` | Chú thích hình, khối đầu vào, công thức |
-| **Thẻ ghi chú** | `#F8FAFC`, viền 1 px `#E2E8F0` | `#0E7C86` | Khối *Ghi chú* cạnh bảng (Mẫu 4) |
+> **Phạm vi tài liệu:** đây là nguồn chuẩn thiết kế cho [DyG-MF.html](file:///C:/Users/Admin/Documents/Projects/DyG-MF/presentation/DyG-MF.html) (slide deck HTML tự chứa `1280 × 720 px`, có thể triển khai bằng CSS thuần hoặc ánh xạ thẳng sang Tailwind v4 `@theme inline` + `shadcn/ui`). Bản v3.0 này thay thế bản Editorial Monograph v2.0.
 
 ---
 
-## 2. Năm mẫu bố cục (Layout Patterns)
+## 1. Tổng quan & Chuỗi suy luận (`ui-ux-pro-max × shadcn/ui`)
 
-Mỗi slide nội dung chọn đúng 1 mẫu:
+| Chiều thiết kế | Nguồn truy vấn / quyết định | Kết quả áp dụng cho DyG-MF |
+|---|---|---|
+| **Style** | `ui-ux-pro-max --design-system` | **`Swiss Modernism 2.0`** — lưới mô-đun, tỷ lệ toán học, phẳng sạch, tối giản, tương phản cao (`risk:low`, hỗ trợ Light & Dark) |
+| **Geometry** | `shadcn/ui` style picker | **`nova`** (viền mảnh `1px`, padding gọn, radius `6–8px`, hạn chế đổ bóng) kết hợp heading Serif kiểu **`sera`** cho slide học thuật |
+| **Tone phân tách** | Cấu trúc bài báo & tái lập | **Paper (`1–7f`, `09`):** dải nhấn `--primary` (`#1E3A5F`, Navy). **Kiểm chứng nhóm (`8A–8E`):** dải nhấn `--group` (`#0F766E`, Deep Teal) |
+| **Typography** | `ui-ux-pro-max --domain typography` + `google-fonts` | Đề xuất gốc: `Crimson Pro` + `Atkinson Hyperlegible`. Đã kiểm tra `google-fonts.csv`: **`Crimson Pro`** và **`JetBrains Mono`** có subset `vietnamese`; **`Atkinson Hyperlegible` thiếu `vietnamese`** → thay body bằng **`Be Vietnam Pro`** (Rank 105, thiết kế riêng cho tiếng Việt) |
+| **Charting** | `ui-ux-pro-max --domain chart` | Line chart (`< 1.000 điểm`: SVG), giới hạn `≤ 6` chuỗi, **không phân biệt chỉ bằng màu** (bắt buộc kiểu nét + marker + nhãn cuối đường + bảng đối chiếu) |
+| **Theming** | `shadcn/ui` (`customization.md`, `stacks/shadcn.csv`) | Định nghĩa đầy đủ **cả `:root` (Light) lẫn `.dark` / `.slide-cover` (Dark)** bằng **OKLCH**, kèm chú thích Hex để dùng trực tiếp trong SVG và kiểm định WCAG |
 
-| Loại nội dung | Cấu trúc bố cục | Quy tắc trình bày |
-| --- | --- | --- |
-| **1. Đặt vấn đề & Động lực** *(Introduction)* | **2 cột:** trái là thẻ hạn chế (trên) → thẻ chính "Cải tiến" (dưới); phải là 1–2 biểu đồ thực nghiệm + thẻ trung tính chú thích ngay dưới. | Bullet tối đa 1–2 dòng. Chú thích hình mở đầu bằng nhãn đậm `#14304F` ("(a) So sánh thời gian chạy") rồi giải thích trục X/Y. |
-| **2. Quy trình / Đầu vào & Toán học** *(Method / Input)* | **Tổng quan → Chi tiết:** sơ đồ khối/chuỗi dữ liệu → ví dụ cụ thể → công thức chốt. | Hình có chú thích nhỏ "Hình n: …" ngay dưới. Công thức đặt trong thẻ trung tính hoặc khung trắng, ngay dưới có 1 dòng chú thích ký hiệu (`#6B7785`). |
-| **3. Trực quan hóa Trước – Sau** *(Output / Ablation)* | **Thẻ chính trên cùng** (1–2 thẻ ngang nêu đầu ra) + **chia đôi ngang** trạng thái 1 / trạng thái 2, có mũi tên chuyển đổi. | Tối đa 1–2 dòng ghi chú ở đáy. Phần thay đổi (VD: nút động) là thứ duy nhất được dùng màu DyG-MF. |
-| **4. Dữ liệu & Kết quả** *(Dataset / Benchmark)* | **Bảng (~60%) + thẻ ghi chú** bên phải. | Xem quy tắc bảng ở mục 3.3. |
-| **5. Định vị Related Works** | Xem **mục 2.1**. Không dùng sơ đồ cây phân loại. | Không có dòng chốt `→` hay thanh banner kết luận ở cuối slide; bảng và sơ đồ tự thể hiện vị trí của DyG-MF. |
-
-Ánh xạ cho DyG-MF:
-- Introduction (chi phí MF, nhiễu) → Mẫu 1
-- Input (snapshot → W → PMI) · pipeline TSMF / BR / SEU → Mẫu 2
-- Output (embedding → nhãn, nút động/tĩnh) · ablation SEU on/off → Mẫu 3
-- Dataset · bảng NMI / ARI / F1 → Mẫu 4
-- Related Works → các slide đi sâu từng hướng dùng Mẫu 2 nhưng không có công thức (xem 2.1); slide định vị dùng Mẫu 5 (biến thể A, có thể thêm B)
-
-### 2.1. Mẫu 5: Related Works định vị DyG-MF so với các hướng trước
-
-Thay vì liệt kê phân loại, slide cho thấy mỗi hướng trước xử lý được gì, chưa xử lý được gì, và thành phần nào của DyG-MF liên quan tới điểm đó.
-
-**Quy tắc chung cho mọi slide Related Works:**
-- **Không có công thức, không có ký hiệu toán** (VD: không viết G₁…G_τ, Z_t, C_t, O(n³)). Mô tả bằng từ ngữ ("chuỗi snapshot", "ma trận kề của snapshot trước và hiện tại", "thời gian tăng theo bậc ba của số nút"); định lượng bằng số liệu từ paper.
-- **Slide đi sâu một hướng** chỉ có sơ đồ: tên phương pháp, cơ chế và hạn chế nằm trong sơ đồ (đầu làn, trên mũi tên, hộp ✕), không có thẻ chữ hay công thức riêng.
-
-**Biến thể A (mặc định): Dòng kế thừa + Bảng định vị ✓/✗**
-1. **Dòng kế thừa (trên):** 3–5 ô ngang nối bằng `→` (quan hệ kế thừa) hoặc `+` (mượn ý tưởng). Mỗi ô ghi tên + năm, 1 dòng đóng góp và 1 dòng hạn chế (`#6B7785`). Ô thường nền `#F1F4F7`; nhánh được mượn ý tưởng (VD: SepNE) nền trắng, viền đứt `#94A3B8`. Ô DyG-MF nền `#DB2777`, chữ trắng.
-2. **Bảng định vị (giữa):** mỗi hàng là một *họ* phương pháp, mỗi cột là một *tiêu chí* viết dạng câu hỏi. Dưới tiêu đề cột có thể ghi chữ nhỏ "liên quan: X" (X là thành phần của DyG-MF).
-   - Mỗi họ chỉ ghi 1–2 tên đại diện, chữ nhỏ màu `#94A3B8`, đặt trong ngoặc.
-   - Lý do của dấu ✗ viết ngắn (2–4 từ) ngay cạnh dấu, không xuống dòng.
-   - Hàng DyG-MF đặt cuối, mỗi ô ✓ ghi tên thành phần tương ứng (SEU, TSMF, BR).
-
-**Biến thể B (tùy chọn): Mắt xích yếu trên cùng pipeline**
-- Chỉ giữ các hướng dẫn tới DyG-MF (VD: nhánh phân rã ma trận: SepNE, MF tiến hóa, jLMDC). Các hướng khác chỉ xuất hiện ở slide đi sâu và bảng định vị.
-- Các họ là những dải ngang đi qua *cùng* các bước (VD: Đầu vào → Tiền xử lý → Biểu diễn / Phân rã → Xử lý thời gian → Phân cụm). Các bước thẳng cột để so theo chiều dọc. Mỗi ô, kể cả ô Đầu vào, giải thích bằng từ ngữ (VD: "ma trận kề của snapshot trước và hiện tại").
-- Ô thường nền `#F1F4F7`. Mỗi dải chỉ có **một** mắt xích yếu: nền trắng, viền đứt `#94A3B8` + huy hiệu ✕ nền `#14304F`, kèm 1 con số bằng chứng nhỏ.
-- Hàng DyG-MF cách các hàng trên bằng một đường kẻ. Chỉ các ô tương ứng với một ✕ mới tô `#DB2777`, mỗi ô ghi "ứng với ✕ của [họ nào]".
-
-**Bằng chứng:** mọi ✓ / ✗ / ✕ và mọi con số phải truy được về paper (Table/Fig/§). Ô nào chỉ là suy luận thì dùng `△`.
+### Nguồn truy vấn đã chạy (`search.py`, không dùng `--persist`)
+1. `"academic research presentation data visualization analytics minimal editorial slide deck" --design-system -p "DyG-MF Slide Deck"`
+2. `"card table badge alert chart theme tokens typography" --stack shadcn`
+3. `"badge alert card separator progress" --stack shadcn`
+4. `"data visualization multi-series line bar academic" --domain chart`
+5. `"editorial academic clean sans mono readable" --domain typography`
+6. `"Crimson Pro Newsreader Atkinson Hyperlegible Be Vietnam Pro Inter JetBrains Mono" --domain google-fonts`
+7. `"accessibility contrast readability print" --domain ux`
 
 ---
 
-## 3. Hệ thống màu (Color System)
+## 2. Hệ Semantic Color Tokens chuẩn `shadcn/ui`
 
-Cố định cho toàn bộ bài: slide, sơ đồ, biểu đồ matplotlib, bảng.
+Mọi thành phần chỉ dùng **semantic tokens** theo quy ước `name` (nền) / `name-foreground` (chữ/icon trên nền đó), không viết mã màu thô rải rác trong markup.
 
-### 3.1. Bảng màu
-| Nhóm màu | Vai trò | Mã màu |
-| --- | --- | --- |
-| **Nền** | Nền slide; nền thẻ ghi chú, ô phụ. | `#FFFFFF` · `#F8FAFC` · `#F1F4F7` |
-| **Chữ** | Tiêu đề, nhãn đậm trong chú thích; chữ thân bài; chữ phụ (chú thích, footer, nguồn). | Tiêu đề `#14304F` · thân bài `#26323F` · phụ `#6B7785` |
-| **Màu chủ đạo (teal)** | Huy hiệu số mục, chip mục lục, tiêu đề thẻ chính / thẻ ghi chú, từ khóa trong dòng dẫn. | `#0E7C86` · nền nhạt `#E4F2F3` |
-| **Màu hạn chế (cam đất)** | Chỉ dùng cho thẻ hạn chế (tiêu đề + bullet). | `#C86A1A` · nền nhạt `#FCEFE0` |
-| **Trung tính (Baseline)** | Phương pháp cũ, ô giá trị 0, thành phần giữ nguyên (VD: nút tĩnh), đường kẻ, mũi tên, ✗. | `#E2E8F0`, `#94A3B8` |
-| **Phân nhóm (Semantic)** | Phân biệt cụm/nhóm dữ liệu hoặc các đường baseline. | **Sơ đồ (pastel):** `#BFDBFE`, `#BBF7D0` · **Biểu đồ:** `#0284C7`, `#16A34A`, `#EA580C` |
-| **Màu DyG-MF** | DyG-MF **bên trong hình dữ liệu**: chuỗi/cột trong biểu đồ, hàng trong bảng kết quả/định vị, ô trong sơ đồ pipeline, phần thay đổi trong hình Trước–Sau. Khớp màu "Ours" trong Fig. 1 của paper. | `#DB2777` · hàng bảng: nền `#DB2777` độ mờ 7% + chữ `#DB2777` đậm |
+### 2.1. CSS Variables (`:root` — Light Mode cho slide nội dung)
 
-> Phân vai: **teal** = khung trình bày (cấu trúc, nhãn, thẻ). **`#DB2777`** = DyG-MF trong dữ liệu. Trong văn bản và thẻ, "DyG-MF" dùng màu teal (VD: thẻ "Các cải tiến của DyG-MF"), không dùng hồng. Không dùng `#DB2777` cho bất kỳ baseline nào. Cam đất `#C86A1A` chỉ cho thẻ hạn chế, không dùng trong biểu đồ. Không dùng đỏ cho lỗi hay ✗.
+```css
+:root {
+  /* Shell & Surfaces */
+  --background: oklch(0.984 0.003 247.9);         /* #F8FAFC — nền Swiss Slate 50 */
+  --foreground: oklch(0.208 0.040 265.8);         /* #0F172A — chữ chính */
+  --card: oklch(1.000 0 0);                       /* #FFFFFF — thẻ, bảng, khung SVG/ảnh PNG */
+  --card-foreground: oklch(0.208 0.040 265.8);    /* #0F172A */
+  --popover: oklch(1.000 0 0);                    /* #FFFFFF */
+  --popover-foreground: oklch(0.208 0.040 265.8); /* #0F172A */
 
-### 3.2. Ký hiệu đánh giá
-| Ký hiệu | Màu | Ý nghĩa |
-| --- | --- | --- |
-| ✓ | `#14304F` đậm | Đạt |
-| ✗ | `#94A3B8` | Không đạt |
-| △ | `#94A3B8` | Đạt một phần / chưa có bằng chứng rõ |
-| ✕ (huy hiệu tròn) | nền `#14304F`, chữ trắng | Mắt xích yếu trong sơ đồ pipeline |
+  /* Brand & Structural */
+  --primary: oklch(0.346 0.074 256.0);            /* #1E3A5F — Navy (Paper, w/o SEU, CTA) */
+  --primary-foreground: oklch(1.000 0 0);         /* #FFFFFF */
+  --secondary: oklch(0.372 0.039 257.3);          /* #334155 — Slate 700 */
+  --secondary-foreground: oklch(1.000 0 0);       /* #FFFFFF */
+  --muted: oklch(0.947 0.011 256.7);              /* #E9EEF5 — header bảng, hộp mã/công thức */
+  --muted-foreground: oklch(0.446 0.037 257.3);   /* #475569 — chú thích, footer */
+  --accent: oklch(0.929 0.013 255.5);             /* #E2E8F0 — hover nhẹ */
+  --accent-foreground: oklch(0.208 0.040 265.8);  /* #0F172A */
 
-### 3.3. Bảng
-- **Hàng tiêu đề:** nền `#0F172A`, chữ trắng đậm.
-- **Thân bảng:** nền trắng, chữ `#1E293B` ~19 px. Cột tên (VD: tên dataset) in đậm. Chữ căn trái, số căn phải.
-- **Phân nhóm hàng:** nhóm thứ hai tô nền `#EFF6FF`. Không kẻ dọc, không tô xen kẽ (zebra).
-- **Hàng DyG-MF** (bảng kết quả, bảng định vị): theo mục 3.1.
+  /* Semantic Extensions (DyG-MF) */
+  --destructive: oklch(0.535 0.203 27.6);         /* #C81E1E — nhấn DyG-MF / kết quả sai khác */
+  --destructive-foreground: oklch(1.000 0 0);     /* #FFFFFF */
+  --dygmf-soft: oklch(0.971 0.013 17.4);          /* #FEF2F2 — nền hàng bảng DyG-MF */
+  --group: oklch(0.511 0.086 186.4);              /* #0F766E — phần Kiểm chứng & biến thể nhóm */
+  --group-foreground: oklch(1.000 0 0);           /* #FFFFFF */
+  --group-soft: oklch(0.980 0.019 180.3);         /* #ECFDF9 — nền hàng bảng / badge nhóm */
+  --warning: oklch(0.555 0.146 49.0);             /* #B45309 — MF thường / lưu ý giới hạn */
+  --warning-foreground: oklch(1.000 0 0);         /* #FFFFFF */
+  --warning-soft: oklch(0.987 0.021 95.3);        /* #FFFBEB — nền Alert giới hạn */
+
+  /* Borders & Focus */
+  --border: oklch(0.929 0.013 255.5);             /* #E2E8F0 — hairline mặc định */
+  --input: oklch(0.869 0.020 252.9);              /* #CBD5E1 — viền đậm Booktabs / input */
+  --ring: oklch(0.346 0.074 256.0);               /* #1E3A5F — focus indicator */
+
+  /* Data Visualization (5 series chuẩn) */
+  --chart-1: oklch(0.535 0.203 27.6);             /* #C81E1E — DyG-MF */
+  --chart-2: oklch(0.511 0.086 186.4);            /* #0F766E — Biến thể nhóm (PPMI bỏ t+1, prev_seu) */
+  --chart-3: oklch(0.346 0.074 256.0);            /* #1E3A5F — w/o SEU / Paper primary */
+  --chart-4: oklch(0.555 0.146 49.0);             /* #B45309 — MF thường / baseline phụ */
+  --chart-5: oklch(0.554 0.041 257.4);            /* #64748B — Tham chiếu phụ / w/o BR nét đứt */
+
+  /* Radius Scale (style nova) */
+  --radius: 0.5rem;                               /* 8px — base radius */
+  --radius-sm: calc(var(--radius) - 4px);         /* 4px — code pill, tag nhỏ */
+  --radius-md: calc(var(--radius) - 2px);         /* 6px — button, badge vuông, callout */
+  --radius-lg: var(--radius);                     /* 8px — Card, khung biểu đồ, Table shell */
+  --radius-xl: calc(var(--radius) + 4px);         /* 12px — container đặc biệt */
+  --radius-pill: 9999px;                          /* Badge pill, thanh Progress */
+}
+```
+
+### 2.2. `.dark` / `.slide-cover` (Dark Mode & Slide Bìa)
+
+Theo quy tắc `shadcn` (`stacks/shadcn.csv`: định nghĩa đầy đủ token OKLCH cho `.dark`, không dùng HSL rời rạc):
+
+```css
+.dark,
+.slide-cover {
+  --background: oklch(0.200 0.040 259.8);         /* #0B1628 */
+  --foreground: oklch(0.984 0.003 247.9);         /* #F8FAFC */
+  --card: oklch(0.251 0.047 257.9);               /* #132238 */
+  --card-foreground: oklch(0.984 0.003 247.9);    /* #F8FAFC */
+  --popover: oklch(0.251 0.047 257.9);            /* #132238 */
+  --popover-foreground: oklch(0.984 0.003 247.9); /* #F8FAFC */
+  --primary: oklch(0.929 0.013 255.5);            /* #E2E8F0 */
+  --primary-foreground: oklch(0.208 0.040 265.8); /* #0F172A */
+  --secondary: oklch(0.279 0.037 260.0);          /* #1E293B */
+  --secondary-foreground: oklch(0.968 0.007 247.9); /* #F1F5F9 */
+  --muted: oklch(0.279 0.037 260.0);              /* #1E293B */
+  --muted-foreground: oklch(0.869 0.020 252.9);   /* #CBD5E1 */
+  --accent: oklch(0.346 0.074 256.0);             /* #1E3A5F */
+  --accent-foreground: oklch(0.984 0.003 247.9);  /* #F8FAFC */
+  --destructive: oklch(0.711 0.166 22.2);         /* #F87171 */
+  --destructive-foreground: oklch(0.208 0.040 265.8); /* #0F172A */
+  --group: oklch(0.855 0.125 181.1);              /* #5EEAD4 */
+  --group-foreground: oklch(0.200 0.040 259.8);   /* #0B1628 */
+  --warning: oklch(0.837 0.164 84.4);             /* #FBBF24 */
+  --warning-foreground: oklch(0.208 0.040 265.8); /* #0F172A */
+  --border: oklch(0.326 0.050 257.9);             /* #24354E */
+  --input: oklch(0.372 0.039 257.3);              /* #334155 */
+  --ring: oklch(0.711 0.035 256.8);               /* #94A3B8 */
+}
+```
+
+### 2.3. Ánh xạ Tailwind v4 (`@theme inline`) — dùng nếu chuyển sang project `shadcn/ui`
+
+```css
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-group: var(--group);
+  --color-group-foreground: var(--group-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --font-serif: 'Crimson Pro', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+}
+```
+
+### 2.4. Bảng kiểm định WCAG 2.2 AA (`palette_audit.py` — `0` lỗi nền)
+
+| Cặp màu | Tương phản (CR) | Ngưỡng | Trạng thái |
+|---|---:|---:|---|
+| `--foreground` (`#0F172A`) trên `--background` (`#F8FAFC`) | `17,06` | `≥ 4,5` | Đạt |
+| `--secondary` (`#334155`) trên `#F8FAFC` | `9,90` | `≥ 4,5` | Đạt |
+| `--muted-foreground` (`#475569`) trên `#F8FAFC` | `7,24` | `≥ 4,5` | Đạt |
+| `--primary` (`#1E3A5F`) trên `#F8FAFC` / `--primary-foreground` (`#FFF`) | `10,99` / `11,50` | `≥ 4,5` | Đạt |
+| `--destructive` (`#C81E1E`) trên `#F8FAFC` / `#FEF2F2` / `#FFF` | `5,48` / `5,24` / `5,74` | `≥ 4,5` | Đạt |
+| `--group` (`#0F766E`) trên `#F8FAFC` / `#ECFDF9` / `#FFF` | `5,23` / `5,21` / `5,47` | `≥ 4,5` | Đạt |
+| `--warning` (`#B45309`) trên `#F8FAFC` / `#FFFBEB` / `#FFF` | `4,80` / `4,84` / `5,02` | `≥ 4,5` | Đạt |
+| **Biểu đồ `--chart-1..5` trên `--card` (`#FFFFFF`)** | `4,76 – 11,50` | `≥ 3,0` | **Đạt (`0/5` trượt)** |
+| **Dark / Cover trên `#0B1628`:** `#F8FAFC` / `#CBD5E1` / `#F87171` / `#5EEAD4` / `#FBBF24` | `17,31` / `12,20` / `6,55` / `12,24` / `10,85` | `≥ 4,5` | **Đạt (`0/5` trượt)** |
+
+> **Cảnh báo grayscale (`palette_audit.py`):** trong 5 màu `--chart-1..5`, các màu `#C81E1E` (`L*=43,2`), `#0F766E` (`L*=44,5`), `#B45309` (`L*=46,9`) và `#64748B` (`L*=48,3`) có độ sáng gần nhau (`6` cặp dưới `ΔL* = 10` khi in đen trắng). Vì vậy **bắt buộc dùng mã hóa dư** trên mọi biểu đồ SVG:
+> - `--chart-1` (`DyG-MF`): nét liền đậm `2,5px` + dấu `●` (circle) + nhãn cuối đường.
+> - `--chart-2` (biến thể nhóm): nét chấm/liền `2,2px` + dấu `◆` (diamond) + nhãn cuối đường.
+> - `--chart-3` (`w/o SEU` / Paper): nét đứt dài `5 4` + dấu `■` (square).
+> - `--chart-4` (`MF thường` / baseline phụ): nét liền/đứt `2,2px` + dấu `○` (hollow circle).
+> - `--chart-5` (tham chiếu / `w/o BR`): nét đứt mảnh `4 3` + dấu `▲` (triangle).
 
 ---
 
-## 4. Chữ, kích thước và định dạng số
+## 3. Typography, Spacing (lưới `4px`) & Elevation
 
-- **Hai font, theo v7:**
-  - **Font tiêu đề (serif):** Cambria (dự phòng web: Georgia, "Times New Roman", serif). Chỉ dùng cho tiêu đề bìa, tiêu đề slide, số mục trong huy hiệu.
-  - **Font nội dung (sans):** Calibri (dự phòng web: Carlito, "Segoe UI", Arial, sans-serif). Dùng cho mọi chữ còn lại.
-  - Phân cấp bằng font, độ đậm và cỡ chữ; không đổi màu chữ liên tục.
-- **Thang cỡ chữ** trên canvas 1280 × 720 (pt trong v7 → px):
+### 3.1. Bộ font (xác minh hỗ trợ tiếng Việt trong `google-fonts.csv`)
 
-| Vai trò | Font | Cỡ | Độ đậm / màu |
-| --- | --- | ---: | --- |
-| Tiêu đề bìa | tiêu đề | 81 px (61 pt) | đậm · `#14304F` |
-| Tiêu đề slide | tiêu đề | 40 px (30 pt) | đậm · `#14304F` |
-| Số mục trong huy hiệu | tiêu đề | 29 px (22 pt) | đậm · trắng |
-| Dòng dẫn | nội dung | 21–24 px (16–18 pt) | thường; từ khóa đậm |
-| Tiêu đề thẻ | nội dung | 21 px (16 pt) | đậm · màu theo loại thẻ |
-| Thân bài, ô bảng | nội dung | 19 px (14 pt) | thường; nhãn đầu ý in đậm |
-| Ý phụ trong thẻ | nội dung | 17 px (13 pt) | thường |
-| Chú thích hình, nguồn ký hiệu | nội dung | 16–17 px (12–13 pt) | `#6B7785` |
-| Footer | nội dung | 13 px (10 pt) | `#6B7785` |
-| Chữ nhỏ nhất (tên đại diện, bằng chứng dưới ✕) | nội dung | ≥ 13 px | `#94A3B8` / `#6B7785` |
+```css
+--font-serif: 'Crimson Pro', Georgia, 'Times New Roman', serif;       /* heading & KPI */
+--font-sans:  'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif;    /* thân bài, UI, SVG */
+--font-mono:  'JetBrains Mono', 'Cascadia Code', Consolas, monospace; /* badge, code, số trang */
+```
 
-- **Định dạng số:** trong văn bản tiếng Việt, chấm phân cách hàng nghìn và phẩy thập phân (`40.000 giây`, `NMI 28,3`). Bảng trích từ paper được giữ định dạng gốc, nhưng trong một bảng chỉ dùng một quy ước.
-- **Văn phong trung tính:** mô tả bằng số liệu và nguồn, không dùng từ khẳng định mạnh như *duy nhất, tất yếu, sống còn, vượt trội, hoàn toàn, chắc chắn, chứng minh*. VD: ✗ "DyG-MF là phương pháp duy nhất đạt cả 4 tiêu chí" → ✓ "DyG-MF: ✓ ở cả 4 cột (Table 2–3)".
-- **Không dùng ẩn dụ, hình ảnh so sánh:** gọi đúng tên cơ chế hoặc nêu số liệu. VD: ✗ "cài cắm hạt giống SepNE" → ✓ "giới thiệu SepNE trước để dùng ở slide tổng hợp"; ✗ "trần độ chính xác" → ✓ "NMI trên Flickr ≤ 48,5 (Table 2)"; ✗ "phá rào cản O(n³)", "nút thắt chí mạng", "sụp đổ ở quy mô lớn" → ✓ "N/A từ 100K nút (Table 2–3)".
-- **Văn bản:** tiếng Việt có dấu. Thuật ngữ kỹ thuật giữ tiếng Anh (embedding, snapshot, landmark…). Lần đầu viết tắt TSMF / BR / SEU thì ghi kèm tên đầy đủ.
+- Nạp Google Fonts với `display=swap`; khi offline, tự fallback về `Georgia` / `Segoe UI` / `Consolas`.
+- **Không dùng `Atkinson Hyperlegible`** cho deck tiếng Việt vì `google-fonts.csv` xác nhận font này chỉ có subset `latin | latin-ext`.
 
----
+### 3.2. Thang Typography (`tabular-nums` bắt buộc cho số liệu)
 
-## 5. Hình ảnh
+| Vai trò | Font | Cỡ / Line-height / Weight | Ghi chú |
+|---|---|---|---|
+| `Display` (H1 Bìa) | Serif | `48–52px / 1,06 / 700` | Tracking `-0,02em` |
+| `Title` (H2 Slide) | Serif | `28–30px / 1,12 / 700` | Cùng hàng với `Badge` số mục |
+| `KPI Value` | Serif | `26–34px / 1,10 / 700` | `font-variant-numeric: tabular-nums` |
+| `Lead` | Sans | `14,5px / 1,38 / 400–600` | Tối đa 1 dòng (~120 ký tự) |
+| `Body / List` | Sans | `12,8–13,8px / 1,45 / 400` | Không giảm thân bài dưới `12px` |
+| `Table Header / Cell` | Sans / Mono | `11,2–12,5px / 1,32` | Cột số căn phải, `tabular-nums` |
+| `Badge / Meta / Code` | Mono | `10,5–11,5px / 600` | `r=32, β=20, μ=16%`, `08 / 22` |
+| `Caption / Footer` | Sans / Mono | `11px / 1,32` | **Ngưỡng chữ nhỏ nhất toàn deck** |
 
-1. **Ưu tiên vẽ lại** sơ đồ bằng HTML/SVG theo bảng màu ở mục 3. Chụp hình gốc từ paper hay từ các baseline sẽ phá bảng màu.
-2. **Hình chụp từ paper** chỉ dùng khi DyG-MF trong hình đã có màu hồng, còn baseline dùng màu khác (VD: Fig. 1). Bắt buộc có thẻ trung tính chú thích trục X/Y bằng tiếng Việt ngay dưới hình.
-3. **Hình có màu đánh dấu DyG-MF khác `#DB2777`** (VD: viền cam đánh dấu nút động) phải vẽ lại, không được dùng nguyên hình.
-4. **Không dùng hình nền tối** (VD: sơ đồ nền đen). Mọi hình nền trắng.
-5. Số liệu minh họa không lấy từ paper phải ghi rõ: *"Số liệu chỉ để minh họa."*
+### 3.3. Thang Spacing (lưới `4px`, density `nova`) & Elevation
 
----
+```css
+--space-1: 4px;   /* khoảng icon–chữ, padding badge nhỏ */
+--space-2: 8px;   /* gap phần tử nội bộ, padding ô bảng gọn */
+--space-3: 12px;  /* gap giữa khối con / padding card tight */
+--space-4: 16px;  /* gap lưới chuẩn giữa các Card */
+--space-5: 20px;  /* padding Card tiêu chuẩn */
+--space-6: 24px;  /* khoảng cách section lớn */
+--space-11: 44px; /* lề ngang an toàn của Master Slide */
+```
 
-## 6. Định dạng bàn giao (HTML deck)
-
-- **Một file `.html` tự chứa:** ảnh nhúng base64, không phụ thuộc file ngoài.
-- **Canvas cố định 1280 × 720 px.** Cả khối được scale cho vừa màn hình, không viết layout responsive riêng cho từng slide.
-- **Điều khiển:** `← →` chuyển slide · `F` toàn màn hình · `#số` trên URL để mở thẳng một slide. Nút điều hướng ẩn, chỉ hiện khi rê chuột, và không được che footer.
-- **Không có ghi chú người nói** trong file.
-- **In:** `Ctrl+P` cho mỗi slide một trang 1280 × 720 để xuất PDF.
-- **Một file duy nhất, sửa tại chỗ:** deck hiện hành là `Revisiting_Dynamic_Graph_Clustering_v9.html`. Mọi lần cập nhật slide (nội dung, bố cục, thêm/bớt slide) đều chỉnh sửa trực tiếp trên file này. Không tạo file mới, không tăng số phiên bản, không tạo bản sao. Lịch sử thay đổi lưu bằng git.
+- **Elevation tối giản (Swiss / `nova`):** ưu tiên `border: 1px solid var(--border)` thay vì bóng đậm; bóng duy nhất cho `Card` là `0 1px 2px rgba(15, 23, 42, 0.04)`. Riêng `.slide` trên viewport trình duyệt dùng bóng khung trình chiếu.
+- **Spacing CSS:** dùng `display: flex|grid` kèm `gap`, **không dùng `space-x-*` / `space-y-*`** (quy tắc `shadcn/rules/styling.md`).
 
 ---
 
-## 7. Checklist cho mỗi slide
+## 4. Danh mục Component Primitives (theo cấu trúc `shadcn/ui`)
 
-- [ ] Header: huy hiệu tròn teal có số mục (hoặc `5b`…) + tiêu đề serif navy; không có takeaway
-- [ ] Dòng dẫn (nếu có) chỉ mô tả, không kết luận
-- [ ] Footer có `DyG-MF` bên trái, `X / N` bên phải
-- [ ] Body theo đúng 1 trong 5 mẫu bố cục. Related Works dùng biến thể A/B, không dùng cây phân loại
-- [ ] Thẻ đúng loại: hạn chế = cam đất, chính = teal, trung tính = xám
-- [ ] `#DB2777` chỉ xuất hiện cho DyG-MF bên trong biểu đồ / bảng / sơ đồ
-- [ ] ✓ / ✗ / △ / ✕ đúng màu ở mục 3.2; mọi ký hiệu và con số có nguồn trong paper
-- [ ] Văn phong trung tính, không có từ khẳng định mạnh, không có ẩn dụ
-- [ ] Biểu đồ có chú thích trục. Bảng: hàng tiêu đề nền tối, chữ căn trái, số căn phải, không kẻ dọc
-- [ ] Hai font (Cambria cho tiêu đề, Calibri cho nội dung), nền trắng, không có chữ nhỏ hơn 13 px
-- [ ] **Render thử ở 1280 × 720:** không tràn chữ, không có chữ bị cắt, footer không bị che
-- [ ] Không có ghi chú người nói, không có dòng chốt `→` / banner kết luận
-- [ ] Sửa trực tiếp trên file deck hiện hành, không tạo file HTML mới
+Áp dụng mô hình **compound components** của `shadcn/ui` (dù viết bằng HTML/CSS thuần hay React):
+
+| Component | Cấu trúc / Sub-parts | Biến thể & quy ước |
+|---|---|---|
+| **`Card`** | `CardHeader` (`CardTitle`, `CardDescription`) · `CardContent` · `CardFooter` | Nền `--card`, viền `1px solid var(--border)`, bo `--radius-lg`. Biến thể viền trên `3px` chỉ để phân loại (`--primary`, `--destructive`, `--group`) |
+| **`Badge`** | Pill gọn, `white-space: nowrap`, `font-mono` | `default` (`--primary`), `secondary` (`--muted`), `outline` (viền `--input`), `group` (`--group-soft` + chữ `--group`), `dygmf` (`--dygmf-soft` + chữ `--destructive`) |
+| **`Table`** | `TableHeader` · `TableBody` · `TableRow` · `TableHead` · `TableCell` | Bắt buộc dùng thẻ `<table>`, **không giả bảng bằng `div.grid`**. Style Booktabs: kẻ ngang trên/dưới `1,8px solid var(--input)`, không kẻ dọc thừa; tô `--dygmf-soft` cho hàng `DyG-MF`, `--group-soft` cho hàng biến thể nhóm |
+| **`Alert`** | `AlertTitle` · `AlertDescription` (callouts giới hạn/cảnh báo) | `warning` (`--warning-soft`, viền trái `4px solid var(--warning)`). Không dùng `Alert` thay modal/dialog |
+| **`Separator`** | Đường kẻ ngang/dọc `1px` màu `--border` | Thay thế `<hr>` và các `<div class="border-t">` tùy tiện |
+| **`Progress`** | Thanh ngang `height: 3px`, bo `--radius-pill` | Nền `--border`, vạch chạy màu `--primary` (Paper) hoặc `--group` (Nhóm) |
+| **`Button`** | Chip điều hướng bìa & nút HUD (`‹`, `›`, `⛶`) | `cursor: pointer`, chuyển trạng thái `150ms`, vòng focus `2px solid var(--ring)` |
+| **`ChartContainer`** | Khung SVG (`--card`, viền `--border`) + `ChartLegend` | Luôn có `aria-label` mô tả biểu đồ, đơn vị trục rõ ràng, `viewBox` tỷ lệ cố định, đường lưới `--border` |
+
+---
+
+## 5. Master Slide (`1280 × 720 px`) & 7 Mẫu bố cục chuẩn
+
+### 5.1. Khung Master 5 vùng cố định
+
+1. **Top Accent Rail (`height: 4px`):** `--primary` (`#1E3A5F`) cho Paper (`1–7f`) & Kết luận (`09`); `--group` (`#0F766E`) cho Kiểm chứng nhóm (`8A–8E`).
+2. **Header (`padding: 18px 44px 10px`, kẻ chân `Separator`):** trái = `Badge` số mục + `Title` Serif H2; phải = `Badge` ngữ cảnh (`PAPER · TABLE 2` hoặc `KIỂM CHỨNG NHÓM · BUOC8`).
+3. **Lead bar (`padding: 10px 44px 0`):** 1 câu định hướng duy nhất, in đậm chủ thể chính.
+4. **Content Grid (`.bd`, `flex: 1; min-height: 0; padding: 12px 44px 10px`):** dùng 1 trong 7 bố cục dưới đây, tuyệt đối không cuộn và không tràn khung.
+5. **Footer (`height: 34px`, kẻ trên `Separator`, `padding: 0 44px`):** trái = để trống (`<span></span>` giữ cân bố cục); giữa = `Progress`; phải = số trang `01 / 22` (`font-mono`, `tabular-nums`).
+
+### 5.2. Bảy mẫu bố cục chuẩn
+
+1. **Cover Dark (`.slide-cover`):** nền `#0B1628`, lưới chấm SVG mờ, thanh ngang `#F87171` (`56px`), H1 Serif, mô tả phụ, nhóm `Button` chip nhảy mục (`data-go`), footer thông tin paper.
+2. **Split Asymmetric (`1.18fr / 0.92fr` hoặc `0.96fr / 1.04fr`):** `Card` bảng/chẩn đoán + `ChartContainer`/ảnh PNG (`1`, `2`, `4`, `5`, `8A`, `8B`, `8D`).
+3. **KPI Bento + 2 Columns:** hàng 3 `Card` KPI nhỏ (`grid-template-columns: repeat(3, 1fr)`) ở trên, phía dưới là bảng + 2 biểu đồ hoặc chẩn đoán + biểu đồ (hiện không slide nào dùng; slide `8E` cũ đã bỏ). Chỉ dùng hàng KPI khi số trong thẻ chưa có ở bảng/biểu đồ cùng slide.
+4. **Dual Chart Comparison:** 1 `ChartLegend` chung ở trên, 2 `ChartContainer` SVG `1fr 1fr`, 1 dòng ghi chú đọc số ở dưới nếu cần (`7C`, `7D`, `7E`).
+5. **3-Column Equal Cards:** 3 `Card` có dải viền trên `3px` phân vai màu sắc rõ ràng (`6B`, `7`, `09`).
+6. **Full-Width Booktabs Table:** bảng dữ liệu trải toàn chiều rộng kèm thẻ thống kê gọn bên dưới (`5C`, `7F`).
+7. **Full-Canvas Technical Diagram:** 1 `ChartContainer` SVG lớn cho Pipeline DyG-MF (`6`) hoặc sơ đồ so sánh 2 snapshot Output (`3`).
+
+### 5.3. In & Xuất PDF
+- `@media print`: `@page { size: 1280px 720px; margin: 0 }`; hiển thị lần lượt mọi `.slide` với `break-after: page`; ẩn HUD điều hướng `.ui`.
+
+---
+
+## 6. UX, Accessibility & Anti-Patterns (Checklist `ui-ux-pro-max` × `shadcn/ui`)
+
+### Bắt buộc đạt
+- **Độ tương phản:** chữ thường `≥ 4,5:1`, thành phần đồ họa/đường biểu đồ `≥ 3,0:1` trên mọi bề mặt (xem §2.4).
+- **Focus & bàn phím:** mọi nút (`data-go`, `‹`, `›`, `⛶`) có `focus-visible` với `outline: 2px solid var(--ring); outline-offset: 2px` (không xóa focus ring), hỗ trợ phím `← → Space PageUp PageDown Home End F` và deep link `#n`.
+- **Iconography:** dùng SVG mảnh (`lucide` style, `stroke-width: 1.75`) hoặc ký hiệu hình học SVG; **không dùng emoji làm icon UI**. Nút chỉ có icon phải có `aria-label` và `title`.
+- **Motion:** chuyển động tinh gọn `150–250ms` (không animate `width`/`height` lớn); tôn trọng `@media (prefers-reduced-motion: reduce)`.
+- **Không che nội dung:** cụm nút HUD `.ui` chỉ hiện khi hover và đặt phía trên đường Footer để không che số trang `01 / 22`.
+
+### Anti-patterns cần tránh
+- Footer có chữ nhãn deck/phần/phiên bản (ví dụ `DyG-MF · Kiểm chứng nhóm · buoc7`): footer chỉ gồm `Progress` và số trang.
+- Dòng hoặc dải ghi nguồn trên slide nội dung (tên tệp CSV, thư mục `results/`, mã phiên bản `buoc*`, mã findings, "Nguồn: Table/Fig. …"). Nguồn ghi ở `SLIDE_OUTLINE.md` và `docs/findings.md`; slide bìa giữ trích dẫn paper. Ghi chú cần để đọc đúng số (ký hiệu `*`/`†`, giá trị xấp xỉ, đường không vẽ, độ lệch chuẩn) vẫn được giữ, không kèm tên tệp.
+- Hàng thẻ KPI lặp lại số đã có trong bảng hoặc biểu đồ trên cùng slide.
+- Dùng `div.grid` để giả bảng dữ liệu thay vì `<table>`.
+- Viết mã màu hex thô hoặc class màu cố định (`text-red-600`, `bg-blue-500`) thay vì semantic token.
+- Gắn màu `--destructive` cho nút trang trí không liên quan đến `DyG-MF`.
+- Phân biệt chuỗi biểu đồ **chỉ bằng màu sắc** mà thiếu kiểu nét/marker/nhãn cuối đường.
+- Chữ thân bài nhỏ hơn `12px`, chú thích/footer nhỏ hơn `11px`, hoặc tràn khung dọc/ngang tại `1280 × 720 px`.
+- Dùng font thiếu subset `vietnamese` gây lệch dấu hoặc vỡ weight.
+
+---
+
+## 7. Quy tắc học thuật & Trung thực dữ liệu (DyG-MF)
+
+- **Tệp xuất bản duy nhất:** [presentation/DyG-MF.html](file:///C:/Users/Admin/Documents/Projects/DyG-MF/presentation/DyG-MF.html) — sửa trực tiếp tại chỗ, tự chứa hoàn toàn (4 ảnh PNG từ paper nhúng base64, biểu đồ inline SVG), không tạo các bản sao `v10.html`.
+- **Ngôn ngữ:** tiếng Việt có dấu, giọng trung tính học thuật; giữ nguyên thuật ngữ ML/graph (*embedding, snapshot, landmark, modularity, recall, readout, scalability, robustness*); giải nghĩa từ viết tắt ở lần xuất hiện đầu.
+- **Không phóng đại:** tránh từ tuyệt đối hóa (*duy nhất, tất yếu, vượt trội, sống còn, chứng minh hoàn toàn*). Luôn ghi rõ cỡ mẫu, tập seed, cấu hình (`r`, `β`, `μ`) và giới hạn đối chiếu (không so 1-1 mẫu Birth-Death 2.394 nút hay Dublin Top 5 ngày 272–410 nút với bản 30K/11K của paper).
+- **Attribution & giới hạn khoa học:**
+  - Bộ sinh `bench_birthdeath` thuộc về **Derek Greene et al. (ASONAM 2010, `gen-dynamic-20161220`)**, không phải tác giả DyG-MF.
+  - Mọi biến thể cải tiến của nhóm (`PPMI, bỏ t+1`, `SEU so với t-1`, `init="compact"`) luôn gắn nhãn `(nhóm)`.
+  - Không trộn hai tập seed khác nhau vào cùng một biểu đồ so sánh.
+  - Không lấy H12 làm bằng chứng cho số hạng BR (`β·Tr(FᵀLF)`); không khẳng định BR vô ích nói chung khi chưa thử trên Birth-Death 30K hoặc Dublin 11K gốc.
+- **Kiểm tra trước khi bàn giao:** xác nhận SHA-256 4/4 ảnh base64 nguyên vẹn, mọi `data-go` hợp lệ, kiểm tra trực quan ở `1280 × 720 px` bằng trình duyệt headless để bảo đảm zero overflow và tương phản rõ ràng.

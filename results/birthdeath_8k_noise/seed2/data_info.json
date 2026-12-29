@@ -1,0 +1,27 @@
+{
+  "seed": 2,
+  "noise_seed": 2,
+  "clean": {
+    "Dataset": "Birth-Death 8K",
+    "Source": "bench_birthdeath cua tac gia",
+    "Split": "khong cat, sinh moi 8000 nut",
+    "Data_seeds": "2",
+    "N": 8000,
+    "T": 10,
+    "K": "39",
+    "Edges": 355212,
+    "Data_hash": "e2e53ee65139"
+  },
+  "noise30": {
+    "Dataset": "Birth-Death 8K",
+    "Source": "bench_birthdeath cua tac gia",
+    "Split": "khong cat, sinh moi 8000 nut; them 30% canh nhieu",
+    "Data_seeds": "2",
+    "N": 8000,
+    "T": 10,
+    "K": "39",
+    "Edges": 461776,
+    "Data_hash": "bd7bfc5d2de8"
+  },
+  "code_hash": "c9f1b489ce53"
+}

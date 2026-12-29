@@ -136,3 +136,44 @@ def test_structure_stats_reports_new_nodes():
 @pytest.mark.parametrize("k, r", [(4, 32), (32, 32), (33, 64), (39, 64), (100, 128)])
 def test_choose_r_has_a_floor_of_32(k, r):
     assert rd.choose_r([k, 2]) == r
+
+
+def test_load_dublin_reads_three_and_four_columns_and_skips_comments(tmp_path):
+    path = tmp_path / "dublin.edges"
+    path.write_text("% header\n# comment\n\n1,2,100\n2 3 1 200\n3 3 300\n", encoding="utf-8")
+    edges = rd.load_dublin(path)
+    assert list(edges.columns) == ["u", "v", "t"]
+    assert edges.values.tolist() == [[1, 2, 100], [2, 3, 200]]
+
+
+def test_select_dublin_days_picks_largest_days_deterministically():
+    t_day1 = 1240913000
+    t_day2 = t_day1 + 86400
+    t_day3 = t_day2 + 86400
+    edges = pd.DataFrame({
+        "u": [0, 1, 2, 10, 11, 12, 13, 20, 21],
+        "v": [1, 2, 0, 11, 12, 13, 10, 21, 22],
+        "t": [t_day1, t_day1 + 1, t_day1 + 2, t_day2, t_day2 + 1, t_day2 + 2, t_day2 + 3, t_day3, t_day3 + 1],
+    })
+    picked = rd.select_dublin_days(edges, n_days=2)
+    assert len(picked) == 2
+    assert picked[0][0] == pd.Timestamp(t_day2, unit="s", tz="UTC").strftime("%Y-%m-%d")
+    assert picked[1][0] == pd.Timestamp(t_day1, unit="s", tz="UTC").strftime("%Y-%m-%d")
+
+
+def test_cut_overlapping_snapshots_shares_more_nodes_than_disjoint():
+    rows = [(i, i + 1, i * 10) for i in range(10)]
+    edges = pd.DataFrame(rows, columns=["u", "v", "t"])
+    nodes = np.arange(11)
+    labels = {int(v): int(v % 2) for v in nodes}
+    cuts = rd.time_cuts(edges["t"], T=5)
+    d_graphs, d_truth = rd.cut_snapshots(edges, nodes, labels, cuts)
+    o_graphs, o_truth, windows = rd.cut_overlapping_snapshots(edges, nodes, labels, T=5, width=0.40, step=0.15)
+    assert len(o_graphs) == 5 and len(windows) == 5
+    for A, y in zip(o_graphs, o_truth):
+        assert A.dtype == np.uint8 and np.array_equal(A, A.T) and not A.diagonal().any()
+        active = A.any(axis=1)
+        assert (y[~active] == -1).all() and (y[active] >= 0).all()
+    d_new = np.mean(rd.structure_stats(d_graphs, d_truth)["new_share"])
+    o_new = np.mean(rd.structure_stats(o_graphs, o_truth)["new_share"])
+    assert o_new < d_new

@@ -48,3 +48,22 @@ def test_jodie_pages_are_numbered_after_users(tmp_path):
     edges, static, info = diag.load_jodie(path)
     assert info["users"] == 3 and info["items"] == 2 and info["nodes"] == 5
     assert set(edges["v"]) == {3, 4} and edges["t"].tolist() == [0, 1, 3, 4]
+
+
+def test_load_dublin_full_and_disjoint_only_diagnose(tmp_path):
+    lines = []
+    t0 = 1240913000
+    for day in range(2):
+        base = day * 10
+        for i in range(6):
+            for j in range(i + 1, 6):
+                lines.append(f"{base + i} {base + j} {t0 + day * 86400 + i * 10 + j}")
+    path = tmp_path / "dublin.edges"
+    path.write_text("\n".join(lines), encoding="utf-8")
+    edges, static, info = diag.load_dublin_full(path)
+    assert info["nodes"] == 12 and info["connected_components"] == 2 and info["largest_cc"] == 6
+    out = tmp_path / "out"
+    out.mkdir()
+    diag.diagnose("dublin_full", edges, static, seed=0, out=out, schemes=(("disjoint", False),))
+    saved = pd.read_json(out / "dublin_full.json", typ="series")
+    assert "disjoint" in saved and "cumulative" not in saved

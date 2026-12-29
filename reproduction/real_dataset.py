@@ -175,3 +175,49 @@ def structure_stats(graphs, truth):
 
 def choose_r(ks, floor=32):
     return max(floor, 1 << int(np.ceil(np.log2(max(ks)))))
+
+
+def load_dublin(path):
+    rows = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            text = line.strip()
+            if not text or text.startswith(("%", "#")):
+                continue
+            parts = text.replace(",", " ").split()
+            u, v = int(parts[0]), int(parts[1])
+            t = int(float(parts[2])) if len(parts) == 3 else int(float(parts[3]))
+            if u != v:
+                rows.append((u, v, t))
+    return pd.DataFrame(rows, columns=["u", "v", "t"], dtype=np.int64)
+
+
+def select_dublin_days(edges, n_days=5):
+    days = pd.to_datetime(edges["t"], unit="s", utc=True).dt.strftime("%Y-%m-%d")
+    counts = []
+    for day, group in edges.groupby(days, sort=True):
+        node_count = len(np.unique(group[["u", "v"]].to_numpy()))
+        counts.append((day, node_count, group.reset_index(drop=True)))
+    counts.sort(key=lambda item: (-item[1], item[0]))
+    return [(day, group) for day, _, group in counts[:n_days]]
+
+
+def cut_overlapping_snapshots(edges, nodes, labels, T=5, width=0.40, step=0.15):
+    nodes = np.asarray(nodes)
+    index = pd.Series(np.arange(len(nodes)), index=nodes)
+    inside = edges["u"].isin(index.index) & edges["v"].isin(index.index) & (edges["u"] != edges["v"])
+    e = edges[inside]
+    t_vals = e["t"].to_numpy()
+    u_all, v_all = index[e["u"]].to_numpy(), index[e["v"]].to_numpy()
+    static = np.array([labels[x] for x in nodes])
+    graphs, truth, windows = [], [], []
+    for s in range(T):
+        lo = float(np.quantile(t_vals, s * step))
+        hi = float(np.quantile(t_vals, min(1.0, s * step + width)))
+        keep = (t_vals >= lo) & (t_vals <= hi)
+        A = np.zeros((len(nodes), len(nodes)), np.uint8)
+        A[u_all[keep], v_all[keep]] = A[v_all[keep], u_all[keep]] = 1
+        graphs.append(A)
+        truth.append(np.where(A.any(axis=1), static, -1))
+        windows.append((lo, hi))
+    return graphs, truth, windows

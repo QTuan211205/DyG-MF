@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import normalized_mutual_info_score as nmi
 
+from reproduction import real_dataset as rd
 from reproduction.models import StandardMF
 
 T = 5
@@ -89,7 +90,89 @@ def snapshot_checks(G, static, seed):
             "NMI_mf_by_norm": {m: float(nmi(y, pred_mf, average_method=m)) for m in ("arithmetic", "geometric", "min", "max")}}
 
 
-def diagnose(name, edges, static, seed, out):
+def load_dublin_full(path):
+    raw = rd.load_dublin(path)
+    nodes = np.unique(raw[["u", "v"]].to_numpy())
+    u = np.searchsorted(nodes, raw["u"].to_numpy())
+    v = np.searchsorted(nodes, raw["v"].to_numpy())
+    cuts = rd.time_cuts(raw["t"].to_numpy(), T)
+    edges = pd.DataFrame({"t": np.searchsorted(cuts, raw["t"].to_numpy(), side="right"), "u": u, "v": v})
+    G = graph_of(edges)
+    labels = louvain(G)
+    static = np.full(len(nodes), -1)
+    for node, c in labels.items():
+        static[node] = c
+    return edges, static, {"interactions": int(len(raw)), "nodes": G.number_of_nodes(), "edges": G.number_of_edges(),
+                           "connected_components": int(nx.number_connected_components(G)),
+                           "largest_cc": int(len(max(nx.connected_components(G), key=len))),
+                           "cuts": cuts.tolist(),
+                           "louvain_sizes": sorted(pd.Series(labels).value_counts().tolist(), reverse=True)[:20],
+                           "louvain_communities": int(len(set(labels.values())))}
+
+
+def _graph_from_adj(A):
+    G = nx.Graph()
+    u, v = np.nonzero(np.triu(A))
+    G.add_edges_from(zip(u.tolist(), v.tolist()))
+    return G
+
+
+def _diagnose_one_day(day, sub, seed, start):
+    nodes = np.unique(sub[["u", "v"]].to_numpy())
+    mapping = {int(node): i for i, node in enumerate(nodes)}
+    reindexed = pd.DataFrame({
+        "u": sub["u"].map(mapping).to_numpy(),
+        "v": sub["v"].map(mapping).to_numpy(),
+        "t": sub["t"].to_numpy(),
+    })
+    G_day = rd.aggregate_graph(reindexed)
+    labels = louvain(G_day)
+    static = np.full(len(nodes), -1)
+    for node, c in labels.items():
+        static[node] = c
+    cuts = rd.time_cuts(reindexed["t"].to_numpy(), T)
+    idx_nodes = np.arange(len(nodes))
+    disjoint_graphs, _ = rd.cut_snapshots(reindexed, idx_nodes, labels, cuts)
+    overlap_graphs, _, _ = rd.cut_overlapping_snapshots(reindexed, idx_nodes, labels, T=T)
+    day_info = {
+        "nodes": int(G_day.number_of_nodes()),
+        "edges": int(G_day.number_of_edges()),
+        "interactions": int(len(reindexed)),
+        "connected_components": int(nx.number_connected_components(G_day)),
+        "largest_cc": int(len(max(nx.connected_components(G_day), key=len))),
+        "louvain_communities": int(len(set(labels.values()))),
+    }
+    for scheme, graphs in (("disjoint", disjoint_graphs), ("overlap", overlap_graphs)):
+        seen = np.zeros(len(static), bool)
+        new_share, rows = [], []
+        for A in graphs:
+            active = np.where(A.any(axis=1))[0]
+            new_share.append(float((~seen[active]).mean()))
+            seen[active] = True
+            rows.append(snapshot_checks(_graph_from_adj(A), static, seed))
+        day_info[scheme] = rows
+        day_info[f"{scheme}_new_share"] = new_share
+        print(f"dublin {day} {scheme}: Q_gold_mean={np.mean([r['Q_gold'] for r in rows]):.3f}, "
+              f"NMI_louvain_mean={np.mean([r['NMI_louvain'] for r in rows]):.3f}, "
+              f"NMI_mf_mean={np.mean([r['NMI_mf'] for r in rows]):.3f}, "
+              f"new_share={np.round(new_share, 3).tolist()} {time.perf_counter() - start:.0f}s", flush=True)
+    day_info["gold_stability"] = gold_stability(G_day, static)
+    day_info["gold_stability"].update(greedy_check(G_day, static))
+    return day_info
+
+
+def diagnose_dublin_days(path, seed, out, n_days=5):
+    raw = rd.load_dublin(path)
+    days = rd.select_dublin_days(raw, n_days)
+    report = {}
+    start = time.perf_counter()
+    for day, sub in days:
+        report[day] = _diagnose_one_day(day, sub, seed, start)
+        Path(out, "dublin_days.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    return report
+
+
+def diagnose(name, edges, static, seed, out, schemes=(("disjoint", False), ("cumulative", True))):
     edges = edges[static[edges["u"]] >= 0]
     report, start = {}, time.perf_counter()
     active = [np.unique(edges.loc[edges["t"] == t, ["u", "v"]].to_numpy()) for t in range(T)]
@@ -103,7 +186,7 @@ def diagnose(name, edges, static, seed, out):
     print(name, "ti le nut moi", np.round(report["new_share"], 3).tolist())
     print(name, "ti le nut hoat dong theo 4 cum lon nhat\n", pd.DataFrame(report["share_of_active_by_community"]).round(3).to_string(), flush=True)
 
-    for scheme, cumulative in (("disjoint", False), ("cumulative", True)):
+    for scheme, cumulative in schemes:
         rows = []
         for t in range(T):
             G = graph_of(edges[edges["t"] <= t] if cumulative else edges[edges["t"] == t])
@@ -147,6 +230,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--wiki-elec")
     parser.add_argument("--jodie")
+    parser.add_argument("--dublin")
+    parser.add_argument("--days", type=int, default=5)
     parser.add_argument("--out", default=str(ROOT / "results" / "real" / "diagnose_nmi"))
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
@@ -159,6 +244,12 @@ def main():
     if args.wiki_elec:
         edges, static = load_wiki_elec(args.wiki_elec)
         diagnose("wiki_elec", edges, static, args.seed, args.out)
+    if args.dublin:
+        edges, static, info = load_dublin_full(args.dublin)
+        print("dublin_full", json.dumps(info), flush=True)
+        Path(args.out, "dublin_full_data.json").write_text(json.dumps(info, indent=1))
+        diagnose("dublin_full", edges, static, args.seed, args.out, schemes=(("disjoint", False),))
+        diagnose_dublin_days(args.dublin, args.seed, args.out, n_days=args.days)
 
 
 if __name__ == "__main__":

@@ -12,22 +12,31 @@ import pandas as pd
 from reproduction import real_dataset as rd
 
 RAW = ROOT / "data" / "real" / "raw" / "wikiElec.ElecBs3.txt.gz"
+DUBLIN_RAW = ROOT / "data" / "real" / "raw" / "dublin" / "ia-contacts_dublin.edges"
 T = 5
 LANDMARK_FRAC = 0.5
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--raw", default=str(RAW))
-    parser.add_argument("--out", default=str(ROOT / "data" / "real" / "wiki_elec"))
+    parser.add_argument("--raw")
+    parser.add_argument("--out")
     parser.add_argument("--full", action="store_true")
+    parser.add_argument("--dublin", action="store_true")
+    parser.add_argument("--days", type=int, default=5)
     args = parser.parse_args()
-    out = Path(args.out)
+    if args.dublin:
+        raw = args.raw or str(DUBLIN_RAW)
+        out = Path(args.out or ROOT / "data" / "real" / "dublin_days")
+        out.mkdir(parents=True, exist_ok=True)
+        return prepare_dublin(raw, out, n_days=args.days)
+    raw = args.raw or str(RAW)
+    out = Path(args.out or ROOT / "data" / "real" / "wiki_elec")
     out.mkdir(parents=True, exist_ok=True)
     if args.full:
-        return prepare_full(args.raw, out)
+        return prepare_full(raw, out)
 
-    edges = rd.load_wiki_elec(args.raw)
+    edges = rd.load_wiki_elec(raw)
     G = rd.aggregate_graph(edges)
     labels, resolution, excluded = rd.louvain_labels(G)
     sizes = np.bincount(list(labels.values()))
@@ -88,6 +97,65 @@ def prepare_full(raw, out):
     (out / "summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print(json.dumps({k: v for k, v in summary.items() if k != "louvain"}, indent=1), "\nlouvain:", summary["louvain"]["communities"],
           "cum, lon nhat", summary["louvain"]["sizes"][:6])
+
+
+def _write_snapshots(folder, nodes, labels, graphs, truth, extra):
+    folder.mkdir(parents=True, exist_ok=True)
+    rows = [(t, int(u), int(v)) for t, A in enumerate(graphs) for u, v in zip(*np.nonzero(np.triu(A)))]
+    pd.DataFrame(rows, columns=["t", "u", "v"]).to_csv(folder / "edges.csv", index=False)
+    pd.DataFrame({"node": nodes, "label": [labels[int(v)] for v in nodes]}).to_csv(folder / "nodes.csv", index=False)
+    stats = rd.structure_stats(graphs, truth)
+    landmarks = [round(LANDMARK_FRAC * a) for a in stats["active"]]
+    info = {**extra, **stats, "min_landmarks": min(landmarks)}
+    (folder / "summary.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
+    return stats, landmarks
+
+
+def _prepare_one_day(raw, out, day, sub):
+    G = rd.aggregate_graph(sub)
+    labels, resolution, _ = rd.louvain_labels(G, max_size=np.inf, resolutions=(1.0,))
+    nodes = np.array(sorted(G.nodes()))
+    sizes = np.bincount(list(labels.values()))
+    cuts = rd.time_cuts(sub["t"].to_numpy(), T)
+    disjoint_graphs, disjoint_truth = rd.cut_snapshots(sub, nodes, labels, cuts)
+    overlap_graphs, overlap_truth, windows = rd.cut_overlapping_snapshots(sub, nodes, labels, T=T)
+    base = {
+        "source": Path(raw).name, "day": day, "interactions": int(len(sub)), "nodes": len(nodes),
+        "edges": G.number_of_edges(), "inter_ratio_full": rd.inter_ratio(G, labels),
+        "louvain": {"resolution": resolution, "communities": len(sizes), "sizes": sorted(map(int, sizes), reverse=True)},
+    }
+    d_stats, d_marks = _write_snapshots(
+        out / day / "disjoint", nodes, labels, disjoint_graphs, disjoint_truth,
+        {**base, "mode": "disjoint", "cuts": [str(pd.Timestamp(c, unit="s", tz="UTC")) for c in cuts]},
+    )
+    o_stats, o_marks = _write_snapshots(
+        out / day / "overlap", nodes, labels, overlap_graphs, overlap_truth,
+        {**base, "mode": "overlap", "width": 0.40, "step": 0.15,
+         "windows": [[str(pd.Timestamp(lo, unit="s", tz="UTC")), str(pd.Timestamp(hi, unit="s", tz="UTC"))] for lo, hi in windows]},
+    )
+    day_summary = {"day": day, "nodes": len(nodes), "edges": G.number_of_edges(),
+                   "communities": len(sizes), "disjoint": d_stats, "overlap": o_stats}
+    return day_summary, d_stats["k"] + o_stats["k"], d_marks + o_marks
+
+
+def prepare_dublin(raw, out, n_days=5):
+    edges = rd.load_dublin(raw)
+    selected = rd.select_dublin_days(edges, n_days)
+    all_ks, all_landmarks, day_summaries = [], [], []
+    for day, sub in selected:
+        day_summary, ks, marks = _prepare_one_day(raw, out, day, sub)
+        all_ks += ks
+        all_landmarks += marks
+        day_summaries.append(day_summary)
+    r = rd.choose_r(all_ks, floor=16)
+    summary = {
+        "source": Path(raw).name, "days": [d["day"] for d in day_summaries],
+        "r": r, "max_k": int(max(all_ks)), "min_landmarks": int(min(all_landmarks)),
+        "r_below_landmarks": bool(r < min(all_landmarks)), "details": day_summaries,
+    }
+    (out / "summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    print(json.dumps({k: v for k, v in summary.items() if k != "details"}, indent=1))
+    return summary
 
 
 if __name__ == "__main__":
