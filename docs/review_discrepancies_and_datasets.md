@@ -191,3 +191,39 @@ Nguồn: `results/exp2_tsmf_only.csv`, `results/summary_report.md`, `results/run
   - Bộ sinh MATLAB có sẵn trong repo baseline (`matlab/Baselines/DYNMOGA/gen_syn2.m`) **sinh lại toàn bộ cạnh ở mỗi snapshot** (`edges="regen"`).
   - Nhóm bổ sung chế độ **giữ cạnh (`edges="keep"`)** *sau khi thấy kết quả trên validation*: khi sinh lại toàn bộ cạnh, mọi nút đứng yên đều bị đổi tập láng giềng nên Eq. 14 bị nhiễu nặng; khi giữ cạnh của các nút không đổi cụm, Eq. 14 mới có cơ hội tách nút đổi cụm (giả thuyết H1 trên seed 200–209, $\mu=20\%$: SYN-FIX `99,9` vs `74,6`; SYN-VAR `85,8` vs `67,5`).
   - Vì đây là lựa chọn của nhóm sau khi xem validation và chưa có xác nhận từ tác giả (câu hỏi #1 trong `docs/author_question.md`), mọi bảng kết quả chính trong `results/summary_report.md` đều **báo cáo song song cả hai bản** (`giữ cạnh` và `sinh lại cạnh`) để đảm bảo minh bạch.
+
+---
+
+## 7. Kết quả kiểm chứng trực tiếp mã MATLAB và các file `.p` của tác giả (2026-12-31)
+
+Chạy tự động trên GitHub Actions (`MATLAB R2026b`, commit `c25ce4a`, script `matlab/run_matlab_audit.m`). Toàn bộ CSV gốc đã lưu tại `results/matlab_audit/`:
+
+### 7.1. Rò rỉ nhãn thật trong `Initialize.p` (`results/matlab_audit/init_leak_test.csv`)
+- `which_pcode.csv` xác nhận gọi đúng 4 file `.p`: `Initialize.p`, `Initialize2.p`, `Initialize3.p`, `run_DYNMOEAmain.p`.
+- Trên test hộp đen (`N = 128`, `k = 4`, 28 landmark trải đều 4 cụm, 4 nút `label1` thuộc 4 cụm, ở cả `KK = 4` và `KK = 20`):
+  - Hoán vị tên cụm (`1→2→3→4→1`): `DiffPermH = 0,000`, `DiffPermB = 0,000`.
+  - Xáo trộn nhãn `real1` (giữ nguyên `k = 4`) hoặc đổi `k = 2`: **`DiffRandH = DiffRandB = 1,000`**, **`DiffDiffKH = 1,000`**.
+  - Với `H1` (`28 × 32`), tập giá trị duy nhất là `[0, 1]`; 4 cột cuối ứng với `label1` khớp **100%** ma trận chỉ thị cùng cụm thật `real1(landmark) == real1(label1)'` và `ExactMatchSameClusterH = 0,8125` (`728/896`) khớp đúng với cấu trúc khối trái `eye(28)` ghép khối phải 0/1 cùng cụm thật (`B1` cùng kích thước `28 × 32` cũng có `DiffPermB = 0`, `DiffRandB = 1,0`).
+- `Initialize2.p` (`Unrecognized function or variable 'v1'`) và `Initialize3.p` (`Unrecognized function or variable 'kk'`) báo lỗi runtime trên MATLAB R2026b (nên `dyesP.m` tự rơi về nhánh `catch` khởi tạo ngẫu nhiên).
+
+### 7.2. Ablation trực tiếp trên `dyesP.m` gốc (`results/matlab_audit/dyesp_ablation.csv`, SYN-FIX `gen_syn2`, TB 3 seed)
+
+| Chế độ cạnh | `dyesP` (`realde=0`, BR=20) | `dyesP` (`realde=0`, BR=0) | `dyesP` (`realde=changed`, BR=20) | `dyesP` (`realde=changed`, BR=0) | `standard_MF` |
+|---|---:|---:|---:|---:|---:|
+| **Sinh lại cạnh (`regen`)** | 26,41 | **27,73** | 46,01 | **53,86** | **89,17** |
+| **Giữ cạnh (`keep`)** | 37,43 | **40,91** | 51,29 | **54,25** | **84,97** |
+
+- Chính `dyesP.m` gốc không đạt `100` khi `realde = 0`; bơm nút đổi cụm thật vào `realde` kéo NMI tăng **`+13,3` đến `+26,1` điểm** theo trung bình 4 cặp chế độ (tăng ở **12/12 lượt chạy**, `+9,51` đến `+27,28` điểm từng lượt); bật BR (`alpha = 20`) làm **giảm NMI ở 12/12 cặp chạy**.
+
+### 7.3. `DYNMOGA` (`.p`, mặc định `gen=10, popSize=10`) trên SYN-FIX và Top 5 ngày Dublin (`dynmoga_syn.csv`, `dynmoga_dublin_days.csv`)
+
+| Ngày Dublin (đồ thị gộp) | $N$ | Louvain ($K$ / $Q$) | DYNMOGA ($K$ / $Q$) | NMI (DYNMOGA vs Louvain) |
+|---|---:|---:|---:|---:|
+| `2009-07-17` | 272 | 5 / `0,6275` | 17 / `0,4895` | 62,21 |
+| `2009-07-14` | 279 | 9 / `0,5704` | 17 / `0,4037` | 61,90 |
+| `2009-05-03` | 305 | 6 / `0,5850` | 14 / `0,4354` | 61,36 |
+| `2009-07-16` | 318 | 6 / `0,6946` | 24 / `0,5740` | 63,46 |
+| `2009-07-15` | 410 | 6 / `0,7113` | 20 / `0,5541` | 65,14 |
+
+- Trên `gen_syn2` SYN-FIX (`n = 128, T = 10`), `DYNMOGA` (`gen=10, popSize=10`) đạt TB `42,00` (seed 1) và `40,17` (seed 2).
+- Trên Dublin từng ngày, DYNMOGA chia thành 14–24 cụm (gấp `1,9–4,0×` Louvain), modularity $Q$ thấp hơn `0,12–0,17` và chỉ khớp Louvain `61,36–65,14` NMI — giải thích trực tiếp tại sao nhãn DYNMOGA và nhãn Louvain không tương đương.

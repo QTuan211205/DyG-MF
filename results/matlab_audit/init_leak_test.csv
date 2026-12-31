@@ -1,0 +1,7 @@
+Function,KK,Status,ShapeH,ShapeB,DiffPermH,DiffPermB,DiffRandH,DiffRandB,DiffDiffKH,ExactMatchSameClusterH,Detail
+Initialize.p,4,OK,28x32,28x32,0.000000e+00,0.000000e+00,1.000000e+00,1.000000e+00,1.000000e+00,0.8125,n2=28;n3=4
+Initialize2.p,4,ERROR,,,,,,,,,"Unrecognized function or variable 'v1'."
+Initialize3.p,4,ERROR,,,,,,,,,"Unrecognized function or variable 'kk'."
+Initialize.p,20,OK,28x32,28x32,0.000000e+00,0.000000e+00,1.000000e+00,1.000000e+00,1.000000e+00,0.8125,n2=28;n3=4
+Initialize2.p,20,ERROR,,,,,,,,,"Unrecognized function or variable 'v1'."
+Initialize3.p,20,ERROR,,,,,,,,,"Unrecognized function or variable 'kk'."

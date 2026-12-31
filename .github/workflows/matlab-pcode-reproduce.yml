@@ -1,0 +1,87 @@
+name: MATLAB P-code Reproduce
+
+on:
+  push:
+    branches:
+      - visualize
+    paths:
+      - ".github/workflows/matlab-pcode-reproduce.yml"
+      - "matlab/run_pcode_reproduce.m"
+      - "matlab/probe_esp_leak.m"
+      - "data/pcode_reproduce/**"
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Reproduce task to run"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - syn_dynmoga
+          - esp_probe
+          - dublin_labels
+          - dublin_dynmoga
+
+jobs:
+  matlab-reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up MATLAB
+        uses: matlab-actions/setup-matlab@v2
+        with:
+          products: Statistics_and_Machine_Learning_Toolbox Global_Optimization_Toolbox
+
+      - name: Run SYN DYNMOGA and esP leak probe
+        if: "${{ inputs.task == '' || inputs.task == 'all' || inputs.task == 'syn_dynmoga' || inputs.task == 'esp_probe' }}"
+        uses: matlab-actions/run-command@v2
+        with:
+          command: "addpath('matlab'); run_pcode_reproduce('${{ (inputs.task == 'syn_dynmoga' || inputs.task == 'esp_probe') && inputs.task || 'all' }}')"
+
+      - name: Attempt Dublin 11K DYNMOGA labels (full 10,972x10,972)
+        if: "${{ inputs.task == '' || inputs.task == 'all' || inputs.task == 'dublin_labels' }}"
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p results/pcode_reproduce_matlab
+          timeout 300 matlab -batch "addpath('matlab'); run_pcode_reproduce('dublin_labels_full')" || true
+
+      - name: Fallback Dublin 11K DYNMOGA labels (per-CC 304 components)
+        if: "${{ inputs.task == '' || inputs.task == 'all' || inputs.task == 'dublin_labels' }}"
+        shell: bash
+        run: |
+          if [ ! -f results/pcode_reproduce_matlab/dublin_dynmoga_labels.csv ]; then
+            matlab -batch "addpath('matlab'); run_pcode_reproduce('dublin_labels_cc')"
+          else
+            echo "Full Dublin labels already generated."
+          fi
+
+      - name: Attempt Dublin 11K DYNMOGA 5-snapshot baseline (full)
+        if: "${{ inputs.task == '' || inputs.task == 'all' || inputs.task == 'dublin_dynmoga' }}"
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p results/pcode_reproduce_matlab
+          timeout 300 matlab -batch "addpath('matlab'); run_pcode_reproduce('dublin_dynmoga_full')" || true
+
+      - name: Fallback Dublin 11K DYNMOGA 5-snapshot baseline (per-CC)
+        if: "${{ inputs.task == '' || inputs.task == 'all' || inputs.task == 'dublin_dynmoga' }}"
+        shell: bash
+        run: |
+          if [ ! -f results/pcode_reproduce_matlab/dublin_dynmoga_pred.csv ]; then
+            matlab -batch "addpath('matlab'); run_pcode_reproduce('dublin_dynmoga_cc')"
+          else
+            echo "Full Dublin 5-snapshot DYNMOGA predictions already generated."
+          fi
+
+      - name: Upload MATLAB reproduce results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: matlab-pcode-reproduce-${{ github.run_number }}
+          path: results/pcode_reproduce_matlab/
+          if-no-files-found: warn

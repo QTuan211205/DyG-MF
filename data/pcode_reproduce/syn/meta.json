@@ -1,0 +1,42 @@
+{
+  "syn_fix": {
+    "name": "SYN-FIX",
+    "level": "newman",
+    "edges": "regen",
+    "k_range": [
+      4,
+      4
+    ],
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "data_hash": "ab069c6b2df6",
+    "N": 128,
+    "T": 10,
+    "avg_edges_per_snap": 1022.78
+  },
+  "syn_var": {
+    "name": "SYN-VAR",
+    "level": "newman",
+    "edges": "regen",
+    "k_range": [
+      4,
+      8
+    ],
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "data_hash": "a9264a14b481",
+    "N": 256,
+    "T": 10,
+    "avg_edges_per_snap": 2029.56
+  }
+}

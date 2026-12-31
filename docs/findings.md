@@ -274,3 +274,23 @@ Tính lại mọi số trong file từ `results/` và `data/real/*/summary.json`
 - **Khớp:** A2-A3, B2-B3, B9-B13, C2-C4, D2-D4, D7, E1, E8-E9, E11, F và G9 (ngoài các chỗ sửa bên dưới).
 - **Đã sửa theo CSV:** số cũ của `v4-merge` còn sót ở A1, B1, B4-B8, C1, D1 và mục "Bỏ TSMF giúp trên gen_syn2" (lệch tối đa 0,8 điểm, riêng B8 đổi tỉ lệ từ 6,5 lần xuống 4,5 lần). B1 trước ghi bỏ SEU thắng 5/5 ở 6 bộ khi μ = 20%; thực tế gen_syn2 giữ cạnh chỉ 4/5. D1 trước ghi "dưới 0,1 điểm" cho cả bốn bộ SYN; SYN-VAR sinh lại cạnh là 0,16. E11 ghi NMI trên nút mới theo thang 0-100.
 - **Không có dữ liệu trong repo để tính lại:** B14, D6, D8 (đo cục bộ, đã ghi ở G), E10 (script tạm không lưu), F2, và các số đọc từ paper ở G6-G8. Các mục này đã ghi rõ là đo cục bộ hoặc đối chiếu paper; không dùng làm bằng chứng chính.
+
+## I. Kiểm chứng trực tiếp mã MATLAB và các file `.p` của tác giả (2026-12-31)
+
+Chạy trên GitHub Actions (`ubuntu-latest`, `MATLAB 26.2.0.3491903 (R2026b) Update 4`, commit `c25ce4a`, script `matlab/run_matlab_audit.m`, artifact `matlab-pcode-audit-all-3.zip` đã giải nén vào `results/matlab_audit/`). Nguồn CSV: `results/matlab_audit/{which_pcode,init_leak_test,dyesp_ablation,dynmoga_syn,dynmoga_dublin_days}.csv` và `audit_log.txt`. Xác nhận qua `which_pcode.csv` rằng `Initialize.p`, `Initialize2.p`, `Initialize3.p` và `run_DYNMOEAmain.p` đều được gọi đúng bản `.p`.
+
+- **I1. `Initialize.p` dùng trực tiếp nhãn thật `real1` để dựng ma trận khởi tạo (`H1` xác minh là 0/1 cùng cụm; `B1` cũng rò rỉ nhãn thật tương tự).** (`results/matlab_audit/init_leak_test.csv`, `N = 128`, `k = 4`, 28 landmark trải đều 4 cụm, `label1` gồm 4 nút đại diện 4 cụm, chạy với cả `KK = 4` và `KK = 20`):
+  - Giữ nguyên quan hệ cùng cụm (chỉ hoán vị tên nhãn `1→2→3→4→1`): `DiffPermH = 0,000`, `DiffPermB = 0,000`.
+  - Xáo trộn nhãn `real1` (cùng `k = 4`) hoặc đổi sang `k = 2`: `DiffRandH = DiffRandB = 1,000` và `DiffDiffKH = 1,000` (cho thấy cả `H1` lẫn `B1` cỡ `28 × 32` đều phụ thuộc trực tiếp vào phân cụm thật `real1`).
+  - Với `H1` (`28 × 32`), tập giá trị duy nhất là `[0, 1]`; mẫu in ra ở 4 cột cuối ứng với `label1` khớp **100%** ma trận chỉ thị cùng cụm thật `real1(landmark) == real1(label1)'`, và tỉ lệ khớp toàn ma trận `ExactMatchSameClusterH = 0,8125` (`728/896`) khớp đúng với cấu trúc khối trái `eye(28)` ghép khối phải 0/1 cùng cụm thật.
+  - `Initialize2.p` (`Unrecognized function or variable 'v1'`) và `Initialize3.p` (`Unrecognized function or variable 'kk'`) báo lỗi runtime trên MATLAB R2026b ở cả `KK = 4` và `KK = 20`. Trong `dyesP.m` có sẵn nhánh `catch` fallback về khởi tạo ngẫu nhiên khi `Initialize3` lỗi.
+- **I2. Chính `dyesP.m` của tác giả trên `gen_syn2` (SYN-FIX, `n = 128, T = 10`, 3 seed) không đạt 100 khi `realde = 0`; bơm nhãn đổi cụm thật vào `realde` kéo NMI tăng mạnh, còn bật BR (`alpha = 20`) làm giảm NMI ở 12/12 cặp.** (`results/matlab_audit/dyesp_ablation.csv`; do `Initialize3.p` lỗi nên `dyesP.m` rơi về nhánh khởi tạo ngẫu nhiên của chính nó; mốc `t = 1` dùng `svds(PMI, k)` đạt NMI `57,38 / 52,50 / 67,02` trên 3 seed):
+  - `regen` (sinh lại cạnh, TB 3 seed `MeanNMI_t1_10` / `MeanNMI_t2_10`): `dyesP (realde=0, BR=20)` **`26,41` / `22,79`**, `BR=0` **`27,73` / `24,26`**; `dyesP (realde=changed, BR=20)` **`46,01` / `44,57`**, `BR=0` **`53,86` / `53,29`**; `standard_MF` **`89,17` / `90,02`** (`0,03 s` vs `1,28–1,49 s`).
+  - `keep` (giữ cạnh, TB 3 seed `MeanNMI_t1_10` / `MeanNMI_t2_10`): `dyesP (realde=0, BR=20)` **`37,43` / `35,04`**, `BR=0` **`40,91` / `38,91`**; `dyesP (realde=changed, BR=20)` **`51,29` / `50,43`**, `BR=0` **`54,25` / `53,72`**; `standard_MF` **`84,97` / `85,35`**.
+- **I3. `DYNMOGA` (`.p`, tham số mặc định `run_DYNMOGA.m`: `gen = 10, popSize = 10, cr = 0,8, mr = 0,2`) trên đồ thị gộp của Top 5 ngày Dublin chia vụn thành 14–24 cụm với modularity `Q` thấp hơn Louvain và chỉ khớp Louvain `61,36–65,14` NMI.** (`results/matlab_audit/dynmoga_dublin_days.csv` và `dynmoga_syn.csv`):
+  - `2009-07-17` (`N=272`): Louvain `K=5, Q=0,6275` vs DYNMOGA `K=17, Q=0,4895` (`NMI = 62,21`).
+  - `2009-07-14` (`N=279`): Louvain `K=9, Q=0,5704` vs DYNMOGA `K=17, Q=0,4037` (`NMI = 61,90`).
+  - `2009-05-03` (`N=305`): Louvain `K=6, Q=0,5850` vs DYNMOGA `K=14, Q=0,4354` (`NMI = 61,36`).
+  - `2009-07-16` (`N=318`): Louvain `K=6, Q=0,6946` vs DYNMOGA `K=24, Q=0,5740` (`NMI = 63,46`).
+  - `2009-07-15` (`N=410`): Louvain `K=6, Q=0,7113` vs DYNMOGA `K=20, Q=0,5541` (`NMI = 65,14`).
+  - Trên `gen_syn2` SYN-FIX (`n=128, T=10`), `DYNMOGA` (`gen=10, popSize=10`) dự đoán `4–14` cụm mỗi bước, đạt TB **`42,00`** (seed 1, `29,09 s`) và **`40,17`** (seed 2, `7,15 s`). Giới hạn: mới chạy ở tham số mặc định `run_DYNMOGA.m`.

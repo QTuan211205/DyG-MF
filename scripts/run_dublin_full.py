@@ -54,15 +54,21 @@ def ppmi_on_active(A, window=2):
     return M
 
 
-def cut_each_day(raw, static_nodes, labels):
+def cut_each_day(raw, static_nodes, labels, weighted=False):
     u = np.searchsorted(static_nodes, raw["u"].to_numpy())
     v = np.searchsorted(static_nodes, raw["v"].to_numpy())
     rank = raw["t"].groupby(raw["t"] // DAY).rank(pct=True).to_numpy()
     n, graphs, truth = len(static_nodes), [], []
     for s in range(T):
         keep = (rank >= s * STEP) & (rank <= s * STEP + WIDTH)
-        A = np.zeros((n, n), np.uint8)
-        A[u[keep], v[keep]] = A[v[keep], u[keep]] = 1
+        if weighted:
+            A = np.zeros((n, n), np.float32)
+            np.add.at(A, (u[keep], v[keep]), 1.0)
+            np.add.at(A, (v[keep], u[keep]), 1.0)
+            np.fill_diagonal(A, 0.0)
+        else:
+            A = np.zeros((n, n), np.uint8)
+            A[u[keep], v[keep]] = A[v[keep], u[keep]] = 1
         graphs.append(A)
         truth.append(np.where(A.any(axis=1), labels, -1))
     return graphs, truth

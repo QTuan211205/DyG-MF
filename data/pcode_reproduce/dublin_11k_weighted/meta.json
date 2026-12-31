@@ -1,0 +1,32 @@
+{
+  "source": "ia-contacts_dublin.edges",
+  "N": 10972,
+  "T": 5,
+  "width": 0.4,
+  "step": 0.15,
+  "day_seconds": 86400,
+  "weighted": true,
+  "interactions": 415912,
+  "agg_unique_edges": 44517,
+  "agg_weight_sum": 415912,
+  "snap_unique_edges_total": 101753,
+  "snap_weight_sum_total": 831831,
+  "n_connected_components": 304,
+  "largest_cc": 410,
+  "active": [
+    5166,
+    5760,
+    5820,
+    5846,
+    5590
+  ],
+  "new_share": [
+    0.2690972222222222,
+    0.2470790378006873,
+    0.2687307560725282,
+    0.2230769230769231
+  ],
+  "agg_edges_hash": "1db5c1b902f577ac64145745c2dea9656dcbf1c58ba5fccef8f9bb3b78aca9e5",
+  "snap_edges_hash": "b32e4e5f5bdf49ec10b02700801f0d431fbd2cd838c72f5e291c27275bb59e70",
+  "nodes_hash": "2f52a495e51e141fdc706a14d3ee433fa0a9e9179f5abf18da99f072c2d37e5c"
+}

@@ -202,7 +202,7 @@ def select_dublin_days(edges, n_days=5):
     return [(day, group) for day, _, group in counts[:n_days]]
 
 
-def cut_overlapping_snapshots(edges, nodes, labels, T=5, width=0.40, step=0.15):
+def cut_overlapping_snapshots(edges, nodes, labels, T=5, width=0.40, step=0.15, weighted=False):
     nodes = np.asarray(nodes)
     index = pd.Series(np.arange(len(nodes)), index=nodes)
     inside = edges["u"].isin(index.index) & edges["v"].isin(index.index) & (edges["u"] != edges["v"])
@@ -215,8 +215,14 @@ def cut_overlapping_snapshots(edges, nodes, labels, T=5, width=0.40, step=0.15):
         lo = float(np.quantile(t_vals, s * step))
         hi = float(np.quantile(t_vals, min(1.0, s * step + width)))
         keep = (t_vals >= lo) & (t_vals <= hi)
-        A = np.zeros((len(nodes), len(nodes)), np.uint8)
-        A[u_all[keep], v_all[keep]] = A[v_all[keep], u_all[keep]] = 1
+        if weighted:
+            A = np.zeros((len(nodes), len(nodes)), np.float32)
+            np.add.at(A, (u_all[keep], v_all[keep]), 1.0)
+            np.add.at(A, (v_all[keep], u_all[keep]), 1.0)
+            np.fill_diagonal(A, 0.0)
+        else:
+            A = np.zeros((len(nodes), len(nodes)), np.uint8)
+            A[u_all[keep], v_all[keep]] = A[v_all[keep], u_all[keep]] = 1
         graphs.append(A)
         truth.append(np.where(A.any(axis=1), static, -1))
         windows.append((lo, hi))

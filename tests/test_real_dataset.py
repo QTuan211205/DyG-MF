@@ -177,3 +177,48 @@ def test_cut_overlapping_snapshots_shares_more_nodes_than_disjoint():
     d_new = np.mean(rd.structure_stats(d_graphs, d_truth)["new_share"])
     o_new = np.mean(rd.structure_stats(o_graphs, o_truth)["new_share"])
     assert o_new < d_new
+
+
+def test_cut_overlapping_snapshots_weighted_accumulates_interactions():
+    edges = pd.DataFrame({
+        "u": [0, 1, 0, 1, 2],
+        "v": [1, 0, 1, 2, 3],
+        "t": [0, 1, 2, 3, 4],
+    })
+    nodes = np.arange(4)
+    labels = {0: 0, 1: 0, 2: 1, 3: 1}
+    bin_graphs, _ = rd.cut_overlapping_snapshots(edges, nodes, labels, T=1, width=1.0, step=1.0)[:2]
+    wt_graphs, wt_truth, _ = rd.cut_overlapping_snapshots(edges, nodes, labels, T=1, width=1.0, step=1.0, weighted=True)
+    A_bin, A_wt = bin_graphs[0], wt_graphs[0]
+    assert A_bin.dtype == np.uint8 and A_bin[0, 1] == 1 and A_bin[1, 0] == 1
+    assert A_wt.dtype == np.float32
+    assert np.array_equal(A_wt, A_wt.T) and not A_wt.diagonal().any()
+    assert A_wt[0, 1] == 3.0 and A_wt[1, 0] == 3.0
+    assert A_wt[1, 2] == 1.0 and A_wt[2, 3] == 1.0
+    assert A_wt.sum() == 10.0
+    assert (wt_truth[0] >= 0).all()
+
+
+def test_run_dublin_full_cut_each_day_weighted_accumulates_interactions():
+    from scripts.run_dublin_full import cut_each_day
+    raw = pd.DataFrame({
+        "u": [10, 20, 10, 20],
+        "v": [20, 10, 20, 30],
+        "t": [100, 101, 102, 103],
+    })
+    static_nodes = np.array([10, 20, 30])
+    labels = np.array([0, 0, 1])
+    g_bin, _ = cut_each_day(raw, static_nodes, labels, weighted=False)
+    g_wt, _ = cut_each_day(raw, static_nodes, labels, weighted=True)
+    assert g_bin[1].dtype == np.uint8 and g_bin[1][0, 1] == 1
+    assert g_wt[1].dtype == np.float32
+    assert np.array_equal(g_wt[1], g_wt[1].T) and not g_wt[1].diagonal().any()
+    assert g_wt[1][0, 1] == 2.0 and g_wt[1][1, 0] == 2.0
+    assert g_wt[4][0, 1] == 1.0 and g_wt[4][1, 2] == 1.0
+    raw_same_day = pd.DataFrame({
+        "u": [10, 20, 10, 20],
+        "v": [20, 10, 20, 30],
+        "t": [100, 100, 100, 100],
+    })
+    g_same, _ = cut_each_day(raw_same_day, static_nodes, labels, weighted=True)
+    assert g_same[2][0, 1] == 3.0 and g_same[2][1, 0] == 3.0 and g_same[2][1, 2] == 1.0
