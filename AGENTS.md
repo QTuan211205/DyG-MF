@@ -141,4 +141,25 @@ Every correction becomes a lint rule in `scripts/lint.py`, checked by `tests/tes
 - Read `presentation/DESIGN_SYSTEM.md` before making or editing slides, or figures and tables that go into slides.
 
 ## MUST DO
-- After every test, must extract key findings and record them into docs\findings.md
+- After every test, must extract key findings and log them into docs\findings.md
+
+## Mandatory Rules (apply to "IMPORTANT" prompt, and override the workflow below)
+
+### No assumptions
+MUST NOT assume anything. If you are not certain about something, MUST ask me.
+
+### Check for assumptions BEFORE acting
+On every prompt, before you start doing anything:
+1. Spawn a new agent with no prior context.
+2. Give it my exact words (verbatim, not your summary), your interpretation of them, and your intended plan.
+3. Instruct it to find every assumption: anything in your interpretation or plan that my words do not state.
+4. If it finds any, MUST ask me about each one before proceeding. For each, quote what I said and state what you assumed.
+5. After I answer, repeat this check with my original words and all my answers. Start the work only when no unresolved assumptions remain.
+
+### Verify AFTER finishing
+When you have finished:
+1. Spawn another new agent with no prior context.
+2. Give it my exact words, all my answers and the finished work.
+3. Instruct it to verify that everything I asked for was done, and that nothing was added or changed without my request.
+4. If it finds a problem, fix it and verify again with a new agent. If the fix involves any uncertainty, ask me first.
+5. Do not report the task as done until this check passes. If something cannot be verified, tell me.

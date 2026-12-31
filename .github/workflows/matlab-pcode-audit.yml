@@ -1,0 +1,42 @@
+name: MATLAB P-code Audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Audit task to run"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - init_leak
+          - dyesp_ablation
+          - dynmoga_syn
+          - dynmoga_dublin_days
+
+jobs:
+  matlab-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up MATLAB
+        uses: matlab-actions/setup-matlab@v2
+        with:
+          products: Statistics_and_Machine_Learning_Toolbox Global_Optimization_Toolbox
+
+      - name: Run MATLAB P-code audit
+        uses: matlab-actions/run-matlab-command@v2
+        with:
+          command: "addpath('matlab'); run_matlab_audit('${{ inputs.task }}')"
+
+      - name: Upload audit results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: matlab-pcode-audit-${{ inputs.task }}-${{ github.run_number }}
+          path: results/matlab_audit/
+          if-no-files-found: warn

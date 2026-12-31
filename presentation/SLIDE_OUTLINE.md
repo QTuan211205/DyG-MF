@@ -57,12 +57,15 @@ Quy ước chung: thời gian mỗi bước **không tính snapshot đầu**; s�
 - **Cấu hình:** `r=32, β=20, α=0,1, μ=16%, subset_c`, seeds `0–4`.
 - **SVG (trái, trục Y từ 50):** NMI theo snapshot của `DyG-MF` trên SYN-FIX (TB **90,6 ± 2,1**), SYN-VAR (**76,7 ± 0,9**), Birth-Death mẫu (**71,9 ± 0,5**), và `w/o SEU` trên SYN-VAR (**99,5**).
 - **Bảng (phải):** `μ=16%` | `μ=20%` | `w/o SEU` | `Paper`:
-  - SYN-FIX (giữ cạnh): `90,6` | `99,6` | `99,9` | `100`
-  - SYN-VAR (giữ cạnh): `76,7` | `85,0` | `99,5` | `100`
-  - Birth-Death mẫu: `71,9` | `72,7` | `100,0*` | `99,9†` (bản 30K, không so 1-1)
+  - SYN-FIX (giữ cạnh): `90,6` | `99,6` | `99,9` | `100*`
+  - SYN-FIX (sinh lại cạnh): `68,5` | `74,1` | `99,9` | `100*`
+  - SYN-VAR (giữ cạnh): `76,7` | `85,0` | `99,5` | `100*`
+  - SYN-VAR (sinh lại cạnh): `65,9` | `67,8` | `100,0` | `100*`
+  - Birth-Death mẫu: `71,9` | `72,7` | `100,0` *(CC=100)* | `99,9†` (bản 30K, không so 1-1)
   - Birth-Death 8K (3 đồ thị, r=64, 1 seed mô hình; chỉ là quan sát): `90,4` | — | `100,0` | `99,9†`; recall `59,3%`.
   - Dublin 11K (sạch, seed 0, nhãn Louvain): `56,9` | — | `82,3` | `56,1‡` (nhãn khác paper, chỉ trùng số; thành phần liên thông `97,6`). Chỉ `11–18%` nút SEU chọn là nút mới.
-- **Recall của SEU (μ=16%):** SYN-FIX `92,6%`, SYN-VAR `73,0%`, BD mẫu `19,3%`.
+- **Chú thích:** `*` Paper không ghi rõ giữ cạnh hay sinh lại cạnh nên mốc `100*` đặt chung cho cả hai bản; `†` Paper bản 30K; `‡` Khác nhãn Louvain/DYNMOGA.
+- **Recall của SEU (μ=16%):** SYN-FIX `92,6%` (giữ) / `63,9%` (sinh lại), SYN-VAR `73,0%` / `45,0%`, BD mẫu `19,3%`, BD 8K `59,3%`.
 - **Lưu ý (không còn trên slide, xem `presentation/NOTES.md`; chú thích cuối slide chỉ giải nghĩa *, †, ‡):** giữ cạnh vs sinh lại: `90,6` vs `68,5` (SYN-FIX), `76,7` vs `65,9` (SYN-VAR), seeds 0–4. H1 được kiểm chứng riêng ở `μ=20%`, seeds 200–209 (10/10 seed). Mẫu BD không có cạnh nối hai cụm nên thành phần liên thông đã đạt 100.
 
 ### Slide `8b` — So sánh TSMF với MF thường

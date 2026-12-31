@@ -265,18 +265,21 @@ run('matlab/Algorithm/run_experiments.m')
 
 ## 5. Tóm tắt kết quả & Phát hiện chính
 
-### Bảng A — Tái lập trên SYN giữ cạnh & Birth-Death mẫu
+### Bảng A — Tái lập trên SYN (giữ cạnh & sinh lại cạnh) và Birth-Death mẫu
 
-NMI (thang 0–100), trung bình trên test seeds `0–4`. Nguồn: `results/exp3_ablation_seu.csv` và [results/summary_report.md](results/summary_report.md) (version `v4-merge`, `β = 0.1` trên SYN, `β = 20` trên `gen_syn2`, `β = 0` trên Birth-Death, `br = "subset"`). *Lưu ý:* [results/config.json](results/config.json) hiện tại đã chuyển sang `β = 20, br = "subset_c"` từ version `buoc1-chon-r` trở đi.
+NMI (thang 0–100), trung bình trên test seeds `0–4`. Nguồn: `results/exp3_ablation_seu.csv` và [results/summary_report.md](results/summary_report.md) (version hiện hành `buoc7-config-hien-tai`, cấu hình khóa trong [results/config.json](results/config.json): `r = 32`, `β = 20`, `α = 0.1`, `br = "subset_c"`).
 
 | Bộ dữ liệu | Paper | DyG-MF (μ=16%) | DyG-MF (μ=20%) | w/o SEU | SEU so với t-1 *(nhóm)* | MF thường |
 |---|---:|---:|---:|---:|---:|---:|
-| SYN-FIX (giữ cạnh) | 100 | 90.6 | 99.6 | 99.9 | 99.7 | 98.7 |
-| SYN-VAR (giữ cạnh) | 100 | 76.8 | 85.0 | 99.5 | 96.4 | 98.5 |
-| SYN-FIX (`gen_syn2`, giữ cạnh) | — | 79.4 | 83.4 | 88.0 | 84.2 | 85.5 |
-| Birth-Death mẫu (2.394 nút)\* | 99.9 *(30K)* | 71.8 | 72.7 | 100.0 | 91.8 | 98.8 |
+| SYN-FIX (giữ cạnh) | 100\* | 90.6 | 99.6 | 99.9 | 99.7 | 98.7 |
+| SYN-FIX (sinh lại cạnh) | 100\* | 68.5 | 74.1 | 99.9 | 99.9 | 99.3 |
+| SYN-VAR (giữ cạnh) | 100\* | 76.7 | 85.0 | 99.5 | 96.5 | 98.5 |
+| SYN-VAR (sinh lại cạnh) | 100\* | 65.9 | 67.8 | 100.0 | 97.4 | 99.5 |
+| SYN-FIX (`gen_syn2`, giữ cạnh) | — | 79.9 | 84.0 | 87.6 | 84.8 | 85.5 |
+| SYN-FIX (`gen_syn2`, sinh lại cạnh) | — | 43.2 | 46.4 | 88.1 | 91.6 | 88.9 |
+| Birth-Death mẫu (2.394 nút)† | 99.9† *(30K, không so 1-1)* | 71.9 | 72.7 | 100.0 | 91.7 | 98.8 |
 
-*\*Mẫu 2.394 nút cắt từ bộ 100K (1 đồ thị cố định), không có cạnh giữa các cụm có nhãn nên thành phần liên thông đạt NMI 100; không so trực tiếp với bộ 30K của paper.*
+*\*Paper không ghi rõ giữ cạnh của nút không đổi cụm hay sinh lại toàn bộ cạnh ở mỗi snapshot, nên mốc Paper đặt chung cho cả hai bản. †Mẫu 2.394 nút cắt từ bộ 100K (1 đồ thị cố định), không có cạnh giữa các cụm có nhãn nên thành phần liên thông đạt NMI 100; không so trực tiếp với bộ 30K của paper.*
 
 ### Bảng B — Quan sát trên 3 đồ thị Birth-Death 8.000 nút
 

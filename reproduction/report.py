@@ -3,11 +3,26 @@ from pathlib import Path
 
 import pandas as pd
 
+PAPER_SYN_FIX = {"DyG-MF": (100, 100), "w/o TSMF": (100, 100), "w/o BR": (99.0, 99.5), "w/o SEU": (99.8, 99.8)}
+PAPER_SYN_VAR = {"DyG-MF": (100, 100), "w/o TSMF": (100, 100), "w/o BR": (88.9, 71.8), "w/o SEU": (96.5, 94.8)}
 PAPER = {
-    "SYN-FIX": {"DyG-MF": (100, 100), "w/o TSMF": (100, 100), "w/o BR": (99.0, 99.5), "w/o SEU": (99.8, 99.8)},
-    "SYN-VAR": {"DyG-MF": (100, 100), "w/o TSMF": (100, 100), "w/o BR": (88.9, 71.8), "w/o SEU": (96.5, 94.8)},
-    "Birth-Death": {"DyG-MF": (99.9, 90.2), "w/o TSMF": (99.9, 90.3), "w/o BR": (97.3, 78.2), "w/o SEU": (98.9, 88.2)},
+    "SYN-FIX": (PAPER_SYN_FIX, "*"),
+    "SYN-FIX (sinh lai canh)": (PAPER_SYN_FIX, "*"),
+    "SYN-VAR": (PAPER_SYN_VAR, "*"),
+    "SYN-VAR (sinh lai canh)": (PAPER_SYN_VAR, "*"),
+    "Birth-Death": ({"DyG-MF": (99.9, 90.2), "w/o TSMF": (99.9, 90.3), "w/o BR": (97.3, 78.2), "w/o SEU": (98.9, 88.2)}, "†"),
 }
+DATASET_TITLES = {
+    "SYN-FIX": "SYN-FIX (giu canh)",
+    "SYN-VAR": "SYN-VAR (giu canh)",
+    "SYN-FIX (gen_syn2)": "SYN-FIX (gen_syn2, giu canh)",
+    "Birth-Death": "Birth-Death (mau 2.394 nut)",
+}
+PAPER_FOOTNOTE = (
+    "*Paper khong ghi ro giu canh cua nut khong doi cum hay sinh lai toan bo canh o moi snapshot, "
+    "nen moc NMI paper duoc dat chung cho ca hai ban de doi chieu. "
+    "†Paper chay ban Birth-Death 30K nut (co canh lien cum), khong so 1-1 voi mau 2.394 nut."
+)
 CHOICES = [
     ("Bac cua SYN", "Paper khong ghi", "13 canh trong cum + 3 canh ngoai cum; them muc kho hon theo gen_syn2.m"),
     ("Canh giua cac snapshot", "Paper khong ghi; chi noi di chuyen nut", "Giu canh cua nut khong doi cum; bao cao ca ban sinh lai toan bo nhu gen_syn2.m"),
@@ -40,12 +55,13 @@ def _table(df):
 
 def _method_table(df, dataset, methods):
     mean, std = _per_seed(df[df["Dataset"] == dataset], ["Method"])
+    paper_map, mark = PAPER.get(dataset, ({}, ""))
     rows = []
     for m in methods:
         if m not in mean.index:
             continue
-        paper = PAPER.get(dataset, {}).get(m)
-        rows.append({"Phuong phap": m, "NMI paper": f"{paper[0]}" if paper else "-",
+        paper = paper_map.get(m)
+        rows.append({"Phuong phap": m, "NMI paper": f"{paper[0]}{mark}" if paper else "-",
                      **{c: f"{mean.loc[m, c]:.1f} +/- {std.loc[m, c]:.1f}" for c in ("NMI", "NF1", "ARI", "MacroF1")}})
     return _table(pd.DataFrame(rows).rename(columns={"MacroF1": "Macro-F1 (Hungarian)"}))
 
@@ -71,8 +87,8 @@ def write_report(results):
 
     L += ["## 1. Reproduce va so sanh voi MF thuong", ""]
     for d in datasets:
-        L += [f"### {d}", "", _method_table(everything, d, ["DyG-MF", "DyG-MF (mu=20%)", "w/o SEU", "MF thuong", "Spectral"]), ""]
-    L += ["- `Spectral`: chay tung snapshot, cho biet do kho cua du lieu.", ""]
+        L += [f"### {DATASET_TITLES.get(d, d)}", "", _method_table(everything, d, ["DyG-MF", "DyG-MF (mu=20%)", "w/o SEU", "MF thuong", "Spectral"]), ""]
+    L += [PAPER_FOOTNOTE, "", "- `Spectral`: chay tung snapshot, cho biet do kho cua du lieu.", ""]
 
     L += ["### NMI cua DyG-MF theo snapshot", ""]
     curve = ours[ours["Method"] == "DyG-MF"].groupby(["Dataset", "Snapshot"], sort=False)["NMI"].mean().unstack() * 100
@@ -98,8 +114,8 @@ def write_report(results):
     L += ["## 3. Ablation", ""]
     order = list(dict.fromkeys(ours["Method"]))
     for d in datasets:
-        L += [f"### {d}", "", _method_table(ours, d, order), ""]
-    L += ["`SEU biet truoc dap an` dung nhan that de chon nut, chi de chan doan can tren.", "",
+        L += [f"### {DATASET_TITLES.get(d, d)}", "", _method_table(ours, d, order), ""]
+    L += [PAPER_FOOTNOTE, "", "`SEU biet truoc dap an` dung nhan that de chon nut, chi de chan doan can tren.", "",
           "`SEU so voi t-1` la bien the cua nhom, khong phai Eq. 14: diem = do dich tam cum so voi snapshot truoc, "
           "khong dung nhan. Duoc chon tren seed validation cua SYN sau khi thay Eq. 14 kem; dua vao K-means tren PPMI.", "",
           "`Eq. 14 chuan hoa` (cach cua Tuan) chia moi so hang cho trung binh cua no truoc khi cong. "

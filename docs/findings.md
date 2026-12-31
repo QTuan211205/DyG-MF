@@ -21,13 +21,15 @@ Cập nhật: 2026-12-23, nhánh `visualize` (bổ sung Giai đoạn 0–4 kiể
 
 ## A. Mức độ khớp với paper
 
-**A1. SYN-FIX đạt mức của paper khi μ = 20%, không đạt khi μ = 16%.** [K], giữ cạnh
+**A1. SYN-FIX đạt mức của paper khi μ = 20% (trên bản giữ cạnh), không đạt khi μ = 16% hoặc khi sinh lại cạnh.** [K]. Paper không ghi rõ dùng giữ cạnh hay sinh lại cạnh nên mốc Paper áp dụng chung cho cả hai bản (`*`):
 
 | | Paper | μ = 16% | μ = 20% | Bỏ SEU |
 |---|---|---|---|---|
-| SYN-FIX | 100 | 90,6 | 99,6 | 99,9 |
-| SYN-VAR | 100 | 76,7 | 85,0 | 99,5 |
-| Birth-Death (mẫu) | không so được | 71,9 | 72,7 | 100 |
+| SYN-FIX (giữ cạnh) | 100\* | 90,6 | 99,6 | 99,9 |
+| SYN-FIX (sinh lại cạnh) | 100\* | 68,5 | 74,1 | 100,0 |
+| SYN-VAR (giữ cạnh) | 100\* | 76,7 | 85,0 | 99,5 |
+| SYN-VAR (sinh lại cạnh) | 100\* | 65,9 | 67,8 | 100,0 |
+| Birth-Death (mẫu) | 99,9 (30K, không so 1-1) | 71,9 | 72,7 | 100 |
 
 **A2. Trên SYN-FIX, kết quả này không phải do riêng code của mình.** [X] Trên cùng đồ thị giữ cạnh, μ = 20%, code của Tuan đạt 99,9 và code của mình đạt 99,8.
 
