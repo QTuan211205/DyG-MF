@@ -35,7 +35,7 @@ jobs:
           products: Statistics_and_Machine_Learning_Toolbox Global_Optimization_Toolbox
 
       - name: Run MATLAB P-code audit
-        uses: matlab-actions/run-matlab-command@v2
+        uses: matlab-actions/run-command@v2
         with:
           command: "addpath('matlab'); run_matlab_audit('${{ inputs.task || 'all' }}')"
 
