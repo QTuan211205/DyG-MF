@@ -45,38 +45,30 @@ jobs:
       - name: Attempt Dublin 11K DYNMOGA labels (full 10,972x10,972)
         if: "${{ inputs.task == '' || inputs.task == 'all' || inputs.task == 'dublin_labels' }}"
         continue-on-error: true
-        shell: bash
-        run: |
-          mkdir -p results/pcode_reproduce_matlab
-          timeout 300 matlab -batch "addpath('matlab'); run_pcode_reproduce('dublin_labels_full')" || true
+        timeout-minutes: 5
+        uses: matlab-actions/run-command@v2
+        with:
+          command: "addpath('matlab'); run_pcode_reproduce('dublin_labels_full')"
 
       - name: Fallback Dublin 11K DYNMOGA labels (per-CC 304 components)
         if: "${{ inputs.task == '' || inputs.task == 'all' || inputs.task == 'dublin_labels' }}"
-        shell: bash
-        run: |
-          if [ ! -f results/pcode_reproduce_matlab/dublin_dynmoga_labels.csv ]; then
-            matlab -batch "addpath('matlab'); run_pcode_reproduce('dublin_labels_cc')"
-          else
-            echo "Full Dublin labels already generated."
-          fi
+        uses: matlab-actions/run-command@v2
+        with:
+          command: "addpath('matlab'); run_pcode_reproduce('dublin_labels_cc_if_missing')"
 
       - name: Attempt Dublin 11K DYNMOGA 5-snapshot baseline (full)
         if: "${{ inputs.task == '' || inputs.task == 'all' || inputs.task == 'dublin_dynmoga' }}"
         continue-on-error: true
-        shell: bash
-        run: |
-          mkdir -p results/pcode_reproduce_matlab
-          timeout 300 matlab -batch "addpath('matlab'); run_pcode_reproduce('dublin_dynmoga_full')" || true
+        timeout-minutes: 5
+        uses: matlab-actions/run-command@v2
+        with:
+          command: "addpath('matlab'); run_pcode_reproduce('dublin_dynmoga_full')"
 
       - name: Fallback Dublin 11K DYNMOGA 5-snapshot baseline (per-CC)
         if: "${{ inputs.task == '' || inputs.task == 'all' || inputs.task == 'dublin_dynmoga' }}"
-        shell: bash
-        run: |
-          if [ ! -f results/pcode_reproduce_matlab/dublin_dynmoga_pred.csv ]; then
-            matlab -batch "addpath('matlab'); run_pcode_reproduce('dublin_dynmoga_cc')"
-          else
-            echo "Full Dublin 5-snapshot DYNMOGA predictions already generated."
-          fi
+        uses: matlab-actions/run-command@v2
+        with:
+          command: "addpath('matlab'); run_pcode_reproduce('dublin_dynmoga_cc_if_missing')"
 
       - name: Upload MATLAB reproduce results
         if: always()

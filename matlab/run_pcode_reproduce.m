@@ -11,6 +11,13 @@ if ~exist(out_dir, 'dir')
     mkdir(out_dir);
 end
 
+log_file = fullfile(out_dir, sprintf('log_%s.txt', task));
+if exist(log_file, 'file')
+    delete(log_file);
+end
+diary(log_file);
+cleanup_diary = onCleanup(@() diary('off'));
+
 addpath(fullfile(repo_root, 'matlab'));
 addpath(fullfile(repo_root, 'matlab', 'Algorithm'));
 addpath(fullfile(repo_root, 'matlab', 'Baselines', 'DYNMOGA'));
@@ -37,12 +44,28 @@ if strcmp(task, 'dublin_labels_cc')
     run_dublin_labels_cc(repo_root, out_dir);
 end
 
+if strcmp(task, 'dublin_labels_cc_if_missing')
+    if ~exist(fullfile(out_dir, 'dublin_dynmoga_labels.csv'), 'file')
+        run_dublin_labels_cc(repo_root, out_dir);
+    else
+        fprintf('Full Dublin labels already generated; skipping per-CC fallback.\n');
+    end
+end
+
 if strcmp(task, 'dublin_dynmoga_full')
     run_dublin_dynmoga_full(repo_root, out_dir);
 end
 
 if strcmp(task, 'dublin_dynmoga_cc')
     run_dublin_dynmoga_cc(repo_root, out_dir);
+end
+
+if strcmp(task, 'dublin_dynmoga_cc_if_missing')
+    if ~exist(fullfile(out_dir, 'dublin_dynmoga_pred.csv'), 'file')
+        run_dublin_dynmoga_cc(repo_root, out_dir);
+    else
+        fprintf('Full Dublin 5-snapshot DYNMOGA predictions already generated; skipping per-CC fallback.\n');
+    end
 end
 
 fprintf('=== Done (%s) ===\n', task);
@@ -181,6 +204,7 @@ next_id = 0;
 n_err = 0;
 for cc = 1:n_cc
     nodes_cc = find(bins == cc);
+    nodes_cc = nodes_cc(:);
     m = numel(nodes_cc);
     if m <= 2
         global_lbl(nodes_cc) = next_id;
@@ -194,8 +218,12 @@ for cc = 1:n_cc
         Z_cc = run_DYNMOEAmain({A_cc}, k_init, gen, popSize, cr, mr);
         rng(cc, 'twister');
         [~, ~, loc] = unique(round(Z_cc(:, 1)));
+        loc = loc(:);
         global_lbl(nodes_cc) = next_id + (loc - 1);
         next_id = next_id + max(loc);
+        if m >= 250
+            fprintf('CC %d (m=%d): K=%d\n', cc, m, max(loc));
+        end
     catch ME
         n_err = n_err + 1;
         fprintf('CC %d (size=%d) ERROR: %s -> assigning single cluster\n', cc, m, ME.message);
@@ -211,17 +239,23 @@ fprintf('Dublin per-CC labels OK: K=%d, wall=%.2fs, errors=%d\n', k_total, dt, n
 end
 
 function write_dublin_labels(out_dir, lbl0, mode_str, k_total, wall_s, status)
-lf = fopen(fullfile(out_dir, 'dublin_dynmoga_labels.csv'), 'w');
+final_lf = fullfile(out_dir, 'dublin_dynmoga_labels.csv');
+tmp_lf = [final_lf, '.tmp'];
+lf = fopen(tmp_lf, 'w');
 fprintf(lf, 'node,label\n');
 for i = 1:numel(lbl0)
     fprintf(lf, '%d,%d\n', i - 1, lbl0(i));
 end
 fclose(lf);
+movefile(tmp_lf, final_lf, 'f');
 
-mf = fopen(fullfile(out_dir, 'dublin_labels_meta.csv'), 'w');
+final_mf = fullfile(out_dir, 'dublin_labels_meta.csv');
+tmp_mf = [final_mf, '.tmp'];
+mf = fopen(tmp_mf, 'w');
 fprintf(mf, 'Mode,K,Wall_s,Status\n');
 fprintf(mf, '%s,%d,%.4f,%s\n', mode_str, k_total, wall_s, status);
 fclose(mf);
+movefile(tmp_mf, final_mf, 'f');
 end
 
 function [snaps_sp, n, T] = load_dublin_snaps_sparse(repo_root)
@@ -242,6 +276,14 @@ end
 
 function run_dublin_dynmoga_full(repo_root, out_dir)
 fprintf('--- Dublin 11K DYNMOGA 5-snapshot baseline (FULL attempt) ---\n');
+meta_f = fullfile(out_dir, 'dublin_labels_meta.csv');
+if exist(meta_f, 'file')
+    meta_txt = fileread(meta_f);
+    if contains(meta_txt, 'per_cc_fallback')
+        fprintf('Skipping full 5-snapshot attempt because 1-snapshot labels fell back to per_cc_fallback.\n');
+        return;
+    end
+end
 gen = 10; popSize = 10; cr = 0.8; mr = 0.2;
 t0 = tic;
 [snaps_sp, n, T] = load_dublin_snaps_sparse(repo_root);
@@ -279,6 +321,7 @@ n_err = 0;
 
 for cc = 1:n_cc
     nodes_cc = find(bins == cc);
+    nodes_cc = nodes_cc(:);
     for t = 1:T
         sub_A = snaps_sp{t}(nodes_cc, nodes_cc);
         act_loc = find(sum(sub_A, 2) > 0);
@@ -287,6 +330,7 @@ for cc = 1:n_cc
             continue;
         end
         act_nodes = nodes_cc(act_loc);
+        act_nodes = act_nodes(:);
         if m <= 2
             pred(act_nodes, t) = next_id(t);
             next_id(t) = next_id(t) + 1;
@@ -299,6 +343,7 @@ for cc = 1:n_cc
             Z_sub = run_DYNMOEAmain({A_sub}, k_init, gen, popSize, cr, mr);
             rng(cc * 10 + t, 'twister');
             [~, ~, loc] = unique(round(Z_sub(:, 1)));
+            loc = loc(:);
             pred(act_nodes, t) = next_id(t) + (loc - 1);
             next_id(t) = next_id(t) + max(loc);
         catch ME
@@ -317,7 +362,9 @@ end
 
 function write_dublin_pred(out_dir, pred, mode_str, wall_s, status)
 [n, T] = size(pred);
-pf = fopen(fullfile(out_dir, 'dublin_dynmoga_pred.csv'), 'w');
+final_pf = fullfile(out_dir, 'dublin_dynmoga_pred.csv');
+tmp_pf = [final_pf, '.tmp'];
+pf = fopen(tmp_pf, 'w');
 fprintf(pf, 'node');
 for t = 0:T-1
     fprintf(pf, ',t%d', t);
@@ -331,9 +378,13 @@ for i = 1:n
     fprintf(pf, '\n');
 end
 fclose(pf);
+movefile(tmp_pf, final_pf, 'f');
 
-tf = fopen(fullfile(out_dir, 'dublin_dynmoga_times.csv'), 'w');
+final_tf = fullfile(out_dir, 'dublin_dynmoga_times.csv');
+tmp_tf = [final_tf, '.tmp'];
+tf = fopen(tmp_tf, 'w');
 fprintf(tf, 'Mode,Wall_s,Step_s,Status\n');
 fprintf(tf, '%s,%.4f,%.4f,%s\n', mode_str, wall_s, wall_s / T, status);
 fclose(tf);
+movefile(tmp_tf, final_tf, 'f');
 end
