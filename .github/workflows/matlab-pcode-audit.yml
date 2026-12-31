@@ -1,6 +1,12 @@
 name: MATLAB P-code Audit
 
 on:
+  push:
+    branches:
+      - visualize
+    paths:
+      - ".github/workflows/matlab-pcode-audit.yml"
+      - "matlab/run_matlab_audit.m"
   workflow_dispatch:
     inputs:
       task:
@@ -31,12 +37,12 @@ jobs:
       - name: Run MATLAB P-code audit
         uses: matlab-actions/run-matlab-command@v2
         with:
-          command: "addpath('matlab'); run_matlab_audit('${{ inputs.task }}')"
+          command: "addpath('matlab'); run_matlab_audit('${{ inputs.task || 'all' }}')"
 
       - name: Upload audit results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: matlab-pcode-audit-${{ inputs.task }}-${{ github.run_number }}
+          name: matlab-pcode-audit-${{ inputs.task || 'all' }}-${{ github.run_number }}
           path: results/matlab_audit/
           if-no-files-found: warn
