@@ -66,94 +66,105 @@ end
 function run_init_leak_test(out_dir)
 fprintf('--- Test 1: Black-box label leak test on Initialize*.p ---\n');
 fid = fopen(fullfile(out_dir, 'init_leak_test.csv'), 'w');
-fprintf(fid, 'Function,Status,ShapeH,ShapeB,DiffPermH,DiffPermB,DiffRandH,DiffRandB,DiffDiffKH,Detail\n');
+fprintf(fid, 'Function,KK,Status,ShapeH,ShapeB,DiffPermH,DiffPermB,DiffRandH,DiffRandB,DiffDiffKH,ExactMatchSameClusterH,Detail\n');
 
 n = 128;
 k = 4;
-n_lm = 28;
-landmark = (1:n_lm)';
-label1 = (n_lm+1:n_lm+2)';
-label2 = (n_lm+3:n_lm+4)';
-h1 = 2;
-KK = 20;
+landmark = [1:7, 33:39, 65:71, 97:103]';
+label1 = [8, 40, 72, 104]';
+label2 = [9, 41, 73, 105]';
+h1 = numel(label1);
 
 real_true = repelem((1:k)', n / k);
 real_perm = mod(real_true, k) + 1;
-rng(123);
+rng(123, 'twister');
 real_rand = real_true(randperm(n));
 real_k2 = repelem((1:2)', n / 2);
 
-% Test Initialize.p
-try
-    rng(0); [n2_t, ~, ~, ~, H_t, B_t] = Initialize(landmark, real_true, h1, KK, label1);
-    rng(0); [~, ~, ~, ~, H_p, B_p] = Initialize(landmark, real_perm, h1, KK, label1);
-    rng(0); [~, ~, ~, ~, H_r, B_r] = Initialize(landmark, real_rand, h1, KK, label1);
-    rng(0); [~, ~, ~, ~, H_k2, ~] = Initialize(landmark, real_k2, h1, KK, label1);
-    dpH = max(abs(H_t(:) - H_p(:)));
-    dpB = max(abs(B_t(:) - B_p(:)));
-    drH = max(abs(H_t(:) - H_r(:)));
-    drB = max(abs(B_t(:) - B_r(:)));
-    if isequal(size(H_t), size(H_k2))
-        dkH = max(abs(H_t(:) - H_k2(:)));
-    else
-        dkH = -1;
-    end
-    fprintf('Initialize.p: size(H)=%dx%d size(B)=%dx%d n2=%d | permDiff=%.3e/%.3e randDiff=%.3e/%.3e k2Diff=%.3e\n', ...
-        size(H_t,1), size(H_t,2), size(B_t,1), size(B_t,2), n2_t, dpH, dpB, drH, drB, dkH);
-    fprintf(fid, 'Initialize.p,OK,%dx%d,%dx%d,%.6e,%.6e,%.6e,%.6e,%.6e,n2=%d\n', ...
-        size(H_t,1), size(H_t,2), size(B_t,1), size(B_t,2), dpH, dpB, drH, drB, dkH, n2_t);
-catch ME
-    fprintf('Initialize.p FAILED: %s\n', ME.message);
-    fprintf(fid, 'Initialize.p,ERROR,,,,,,,,"%s"\n', strrep(ME.message, '"', '""'));
-    n2_t = n_lm;
-end
+% Helper: check whether H(:, n2+1:end) encodes same-cluster membership with landmarks
+nodes1 = [landmark; label1];
+same_true_1 = double(real_true(landmark) == real_true(nodes1)');
 
-% Test Initialize2.p
-try
-    rng(0); [H_t, B_t] = Initialize2(n2_t, h1, KK, label2, real_true);
-    rng(0); [H_p, B_p] = Initialize2(n2_t, h1, KK, label2, real_perm);
-    rng(0); [H_r, B_r] = Initialize2(n2_t, h1, KK, label2, real_rand);
-    rng(0); [H_k2, ~] = Initialize2(n2_t, h1, KK, label2, real_k2);
-    dpH = max(abs(H_t(:) - H_p(:)));
-    dpB = max(abs(B_t(:) - B_p(:)));
-    drH = max(abs(H_t(:) - H_r(:)));
-    drB = max(abs(B_t(:) - B_r(:)));
-    if isequal(size(H_t), size(H_k2))
-        dkH = max(abs(H_t(:) - H_k2(:)));
-    else
-        dkH = -1;
+for KK = [4, 20]
+    % Test Initialize.p
+    try
+        rng(0, 'twister'); [n2_t, n3_t, labb_t, HU1_t, H_t, B_t] = Initialize(landmark, real_true, h1, KK, label1);
+        rng(0, 'twister'); [~, ~, ~, ~, H_p, B_p] = Initialize(landmark, real_perm, h1, KK, label1);
+        rng(0, 'twister'); [~, ~, ~, ~, H_r, B_r] = Initialize(landmark, real_rand, h1, KK, label1);
+        rng(0, 'twister'); [~, ~, ~, ~, H_k2, ~] = Initialize(landmark, real_k2, h1, KK, label1);
+        dpH = max(abs(H_t(:) - H_p(:)));
+        dpB = max(abs(B_t(:) - B_p(:)));
+        drH = max(abs(H_t(:) - H_r(:)));
+        drB = max(abs(B_t(:) - B_r(:)));
+        if isequal(size(H_t), size(H_k2))
+            dkH = max(abs(H_t(:) - H_k2(:)));
+        else
+            dkH = -1;
+        end
+        same_match = -1;
+        if isequal(size(H_t), size(same_true_1))
+            same_match = mean(H_t(:) == same_true_1(:));
+        end
+        uniq_vals = unique(round(H_t(:), 4))';
+        fprintf('Initialize.p (KK=%d): size(H)=%dx%d n2=%d n3=%d | perm=%.3e rand=%.3e k2=%.3e sameClusterMatch=%.4f uniq=%s\n', ...
+            KK, size(H_t,1), size(H_t,2), n2_t, n3_t, dpH, drH, dkH, same_match, mat2str(uniq_vals(1:min(10,end))));
+        fprintf('  H_t(1:8, end-3:end) =\n'); disp(H_t(1:8, max(1,end-3):end));
+        fprintf('  size(HU1)=%dx%d size(labb)=%dx%d\n', size(HU1_t,1), size(HU1_t,2), size(labb_t,1), size(labb_t,2));
+        fprintf(fid, 'Initialize.p,%d,OK,%dx%d,%dx%d,%.6e,%.6e,%.6e,%.6e,%.6e,%.4f,n2=%d;n3=%d\n', ...
+            KK, size(H_t,1), size(H_t,2), size(B_t,1), size(B_t,2), dpH, dpB, drH, drB, dkH, same_match, n2_t, n3_t);
+    catch ME
+        fprintf('Initialize.p (KK=%d) FAILED: %s\n', KK, ME.message);
+        fprintf(fid, 'Initialize.p,%d,ERROR,,,,,,,,,"%s"\n', KK, strrep(ME.message, '"', '""'));
+        n2_t = numel(landmark);
     end
-    fprintf('Initialize2.p: size(H)=%dx%d size(B)=%dx%d | permDiff=%.3e/%.3e randDiff=%.3e/%.3e k2Diff=%.3e\n', ...
-        size(H_t,1), size(H_t,2), size(B_t,1), size(B_t,2), dpH, dpB, drH, drB, dkH);
-    fprintf(fid, 'Initialize2.p,OK,%dx%d,%dx%d,%.6e,%.6e,%.6e,%.6e,%.6e,\n', ...
-        size(H_t,1), size(H_t,2), size(B_t,1), size(B_t,2), dpH, dpB, drH, drB, dkH);
-catch ME
-    fprintf('Initialize2.p FAILED: %s\n', ME.message);
-    fprintf(fid, 'Initialize2.p,ERROR,,,,,,,,"%s"\n', strrep(ME.message, '"', '""'));
-end
 
-% Test Initialize3.p
-try
-    rng(0); [H_t, B_t] = Initialize3(landmark, real_true, KK);
-    rng(0); [H_p, B_p] = Initialize3(landmark, real_perm, KK);
-    rng(0); [H_r, B_r] = Initialize3(landmark, real_rand, KK);
-    rng(0); [H_k2, ~] = Initialize3(landmark, real_k2, KK);
-    dpH = max(abs(H_t(:) - H_p(:)));
-    dpB = max(abs(B_t(:) - B_p(:)));
-    drH = max(abs(H_t(:) - H_r(:)));
-    drB = max(abs(B_t(:) - B_r(:)));
-    if isequal(size(H_t), size(H_k2))
-        dkH = max(abs(H_t(:) - H_k2(:)));
-    else
-        dkH = -1;
+    % Test Initialize2.p
+    try
+        rng(0, 'twister'); [H_t, B_t] = Initialize2(n2_t, h1, KK, label2, real_true);
+        rng(0, 'twister'); [H_p, B_p] = Initialize2(n2_t, h1, KK, label2, real_perm);
+        rng(0, 'twister'); [H_r, B_r] = Initialize2(n2_t, h1, KK, label2, real_rand);
+        rng(0, 'twister'); [H_k2, ~] = Initialize2(n2_t, h1, KK, label2, real_k2);
+        dpH = max(abs(H_t(:) - H_p(:)));
+        dpB = max(abs(B_t(:) - B_p(:)));
+        drH = max(abs(H_t(:) - H_r(:)));
+        drB = max(abs(B_t(:) - B_r(:)));
+        if isequal(size(H_t), size(H_k2))
+            dkH = max(abs(H_t(:) - H_k2(:)));
+        else
+            dkH = -1;
+        end
+        fprintf('Initialize2.p (KK=%d): size(H)=%dx%d | perm=%.3e rand=%.3e k2=%.3e\n', ...
+            KK, size(H_t,1), size(H_t,2), dpH, drH, dkH);
+        fprintf(fid, 'Initialize2.p,%d,OK,%dx%d,%dx%d,%.6e,%.6e,%.6e,%.6e,%.6e,,\n', ...
+            KK, size(H_t,1), size(H_t,2), size(B_t,1), size(B_t,2), dpH, dpB, drH, drB, dkH);
+    catch ME
+        fprintf('Initialize2.p (KK=%d) FAILED: %s\n', KK, ME.message);
+        fprintf(fid, 'Initialize2.p,%d,ERROR,,,,,,,,,"%s"\n', KK, strrep(ME.message, '"', '""'));
     end
-    fprintf('Initialize3.p: size(H)=%dx%d size(B)=%dx%d | permDiff=%.3e/%.3e randDiff=%.3e/%.3e k2Diff=%.3e\n', ...
-        size(H_t,1), size(H_t,2), size(B_t,1), size(B_t,2), dpH, dpB, drH, drB, dkH);
-    fprintf(fid, 'Initialize3.p,OK,%dx%d,%dx%d,%.6e,%.6e,%.6e,%.6e,%.6e,\n', ...
-        size(H_t,1), size(H_t,2), size(B_t,1), size(B_t,2), dpH, dpB, drH, drB, dkH);
-catch ME
-    fprintf('Initialize3.p FAILED: %s\n', ME.message);
-    fprintf(fid, 'Initialize3.p,ERROR,,,,,,,,"%s"\n', strrep(ME.message, '"', '""'));
+
+    % Test Initialize3.p
+    try
+        rng(0, 'twister'); [H_t, B_t] = Initialize3(landmark, real_true, KK);
+        rng(0, 'twister'); [H_p, B_p] = Initialize3(landmark, real_perm, KK);
+        rng(0, 'twister'); [H_r, B_r] = Initialize3(landmark, real_rand, KK);
+        rng(0, 'twister'); [H_k2, ~] = Initialize3(landmark, real_k2, KK);
+        dpH = max(abs(H_t(:) - H_p(:)));
+        dpB = max(abs(B_t(:) - B_p(:)));
+        drH = max(abs(H_t(:) - H_r(:)));
+        drB = max(abs(B_t(:) - B_r(:)));
+        if isequal(size(H_t), size(H_k2))
+            dkH = max(abs(H_t(:) - H_k2(:)));
+        else
+            dkH = -1;
+        end
+        fprintf('Initialize3.p (KK=%d): size(H)=%dx%d | perm=%.3e rand=%.3e k2=%.3e\n', ...
+            KK, size(H_t,1), size(H_t,2), dpH, drH, dkH);
+        fprintf(fid, 'Initialize3.p,%d,OK,%dx%d,%dx%d,%.6e,%.6e,%.6e,%.6e,%.6e,,\n', ...
+            KK, size(H_t,1), size(H_t,2), size(B_t,1), size(B_t,2), dpH, dpB, drH, drB, dkH);
+    catch ME
+        fprintf('Initialize3.p (KK=%d) FAILED: %s\n', KK, ME.message);
+        fprintf(fid, 'Initialize3.p,%d,ERROR,,,,,,,,,"%s"\n', KK, strrep(ME.message, '"', '""'));
+    end
 end
 
 fclose(fid);
@@ -171,8 +182,8 @@ k = 4;
 z = 3;
 nbChange = 1;
 avgDegree = 16;
-KK = 21; % 16% of 128
-n_lm = 64; % 50% of 128
+KK = 21;
+n_lm = 64;
 ll = 50;
 
 modes = {'regen', 'keep'};
@@ -182,8 +193,9 @@ for mi = 1:numel(modes)
     mode = modes{mi};
     for si = 1:numel(seeds)
         sd = seeds(si);
-        rng(sd);
+        rng(sd, 'twister');
         [~, fname] = gen_syn2(T, z, nbChange, sd, n, avgDegree);
+        rng(sd, 'twister');
         S = load(fname);
         W_Cube = S.W_Cube;
         GT = S.GT_Matrix;
@@ -214,7 +226,7 @@ for mi = 1:numel(modes)
             rde_mode = configs{ci, 3};
             t0 = tic;
             try
-                rng(sd * 100);
+                rng(sd * 100, 'twister');
                 nmis = zeros(T, 1);
                 if strcmp(cname, 'standard_MF')
                     for t = 1:T
@@ -287,8 +299,9 @@ gen = 10; popSize = 10; cr = 0.8; mr = 0.2;
 for sd = [1, 2]
     t0 = tic;
     try
-        rng(sd);
+        rng(sd, 'twister');
         [nbCluster, fname] = gen_syn2(T, z, nbChange, sd, n, avgDegree);
+        rng(sd, 'twister');
         S = load(fname);
         if exist(fname, 'file'), delete(fname); end
         Z1 = run_DYNMOEAmain(S.W_Cube, nbCluster, gen, popSize, cr, mr);
@@ -345,7 +358,7 @@ for di = 1:numel(days)
         A(1:n+1:end) = 0;
 
         W_Cube = {A};
-        rng(0);
+        rng(0, 'twister');
         Z1 = run_DYNMOEAmain(W_Cube, k_louvain, gen, popSize, cr, mr);
         dyn_lbl = Z1(:, 1);
         k_dyn = numel(unique(dyn_lbl));
