@@ -1,0 +1,10 @@
+Seed,Mode,NMI_matlab,Wall_s,Status
+1,init_p_true,53.9143,1.198,OK
+1,init_p_rand,3.7343,1.001,OK
+1,random_init,5.6393,1.152,OK
+2,init_p_true,52.0412,0.912,OK
+2,init_p_rand,9.6375,0.960,OK
+2,random_init,7.2457,1.138,OK
+3,init_p_true,72.2196,0.914,OK
+3,init_p_rand,8.7448,0.915,OK
+3,random_init,12.7810,1.131,OK

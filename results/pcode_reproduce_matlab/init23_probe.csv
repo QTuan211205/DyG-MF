@@ -1,0 +1,7 @@
+Function,CallDesc,Status,Detail
+Initialize2.p,"Initialize2(n2,h1,KK,label2,real1)",ERROR,"Unrecognized function or variable 'v1'."
+Initialize2.p,"Initialize2(landmark,h1,KK,label2,real1)",ERROR,"Size inputs must be scalar."
+Initialize2.p,"Initialize2(n2,h1,KK,label2,real1,landmark)",ERROR,"Too many input arguments."
+Initialize3.p,"Initialize3(landmark,real1,KK)",ERROR,"Unrecognized function or variable 'kk'."
+Initialize3.p,"Initialize3(landmark,real1,h1,KK,label2)",ERROR,"Too many input arguments."
+Initialize3.p,"Initialize3(landmark,real1,label2)",ERROR,"Unrecognized function or variable 'kk'."
