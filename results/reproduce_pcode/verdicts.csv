@@ -1,0 +1,7 @@
+Hypothesis,Status,Detail
+H-R1,PASS,SYN-FIX w/o SEU>DyG-MF 5/5 mean=+31.43; SYN-VAR 5/5 mean=+34.08
+H-R2,PASS,SYN-FIX DyG-MF-w/o BR mean=+0.00 wins=0/5; SYN-VAR mean=+0.16 wins=1/5
+H-R3_standard_mf,REPORTED,SYN-FIX DyG-MF-MF thuong mean=-30.81 wins=0/5; SYN-VAR DyG-MF-MF thuong mean=-33.60 wins=0/5
+H-R3_dynmoga,REPORTED,SYN-FIX DyG-MF-DYNMOGA mean=-9.52 wins=0/5; SYN-VAR DyG-MF-DYNMOGA mean=-3.49 wins=0/5
+H-R4_CC,PASS,"NMI(CC, DYNMOGA)=84.69"
+H-R5,PASS,"diffs=[50.18, 42.4, 63.47]"

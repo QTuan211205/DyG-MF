@@ -294,3 +294,39 @@ Chạy trên GitHub Actions (`ubuntu-latest`, `MATLAB 26.2.0.3491903 (R2026b) Up
   - `2009-07-16` (`N=318`): Louvain `K=6, Q=0,6946` vs DYNMOGA `K=24, Q=0,5740` (`NMI = 63,46`).
   - `2009-07-15` (`N=410`): Louvain `K=6, Q=0,7113` vs DYNMOGA `K=20, Q=0,5541` (`NMI = 65,14`).
   - Trên `gen_syn2` SYN-FIX (`n=128, T=10`), `DYNMOGA` (`gen=10, popSize=10`) dự đoán `4–14` cụm mỗi bước, đạt TB **`42,00`** (seed 1, `29,09 s`) và **`40,17`** (seed 2, `7,15 s`). Giới hạn: mới chạy ở tham số mặc định `run_DYNMOGA.m`.
+
+## J. Tái lập công bằng trên SYN (`regen`) và Dublin 11K nhãn `DYNMOGA` (`.p`) (2026-12-31 – 2027-01-01)
+
+Phiên bản `buoc12-reproduce-pcode` (`results/reproduce_pcode/`, `results/runs.csv`). Thực thi theo `docs/superpowers/plans/2026-12-31-reproduce-dublin-syn-with-pcode.md`: chỉ chạy 4 ablation đúng paper (`DyG-MF`, `w/o TSMF`, `w/o BR`, `w/o SEU`, thêm `DyG-MF (μ=20%)` trên SYN) đặt cạnh `MF thường` và `DYNMOGA` (`.p`, `gen=10, popSize=10, cr=0,8, mr=0,2`), không chạy biến thể SEU của nhóm, chấm thống nhất bằng `reproduction/metrics.py` (`785` dòng trong `results/reproduce_pcode/all_scores.csv`, `0` NaN). Python SYN chạy trên Kaggle CPU (`swifttwist/dyg-mf-pcode-syn`, commit `30e2de1`, 16/16 hash); MATLAB `.p` chạy trên GitHub Actions `MATLAB R2026b` (run `52982254350`, commit `5f45024`); Dublin 11K Python chạy trên 8 notebook Kaggle CPU (`swifttwist/dyg-mf-pcode-dub-*`, commit `7361e47`, 19/19 hash, `SharedPrep`).
+
+- **J1. Probe `esP.m` / `Initialize*.p` xác nhận rò rỉ nhãn đẩy mạnh NMI ngay từ `t = 1` (`H-R5 ĐẠT`).** (`results/reproduce_pcode/esp_probe_scores.csv`, `results/pcode_reproduce_matlab/init23_probe.csv`, `gen_syn2` `n=128, t=1`, 28 landmark trải đều 4 cụm, 3 seed `1–3`):
+  - `init_p_true` (`Initialize.p` với nhãn thật `real1`): NMI **`53,91 / 52,04 / 72,22`** (ARI `50,70 / 48,25 / 74,77`).
+  - `init_p_rand` (`Initialize.p` với nhãn xáo trộn): NMI **`3,73 / 9,64 / 8,74`** (ARI `-0,17 / 4,06 / 0,85`).
+  - `random_init` (ngẫu nhiên không dùng nhãn): NMI **`5,64 / 7,25 / 12,78`** (ARI `-0,09 / 0,04 / 0,64`).
+  - Chênh `init_p_true − init_p_rand`: **`[+50,18, +42,40, +63,47]`** điểm ở `3/3` seed (ngưỡng `≥ +5,0`).
+  - `Initialize2.p` báo `Unrecognized function or variable 'v1'` (hoặc sai số chiều/số đối số ở chữ ký thay thế); `Initialize3.p` báo `Unrecognized function or variable 'kk'` (hoặc quá nhiều đối số). Cả hai là lỗi cố hữu trong file `.p` trên MATLAB R2026b.
+
+- **J2. Trên `SYN-FIX` và `SYN-VAR` (`regen`, seeds `0–4`, `r = 32, β = 20, br = subset_c`), `H-R1` và `H-R2` đều ĐẠT; `DyG-MF` thua cả `MF thường` lẫn `DYNMOGA` ở `0/5` seed.** (`results/reproduce_pcode/summary.md`, `verdicts.csv`, `Data_hash`: `ab069c6b2df6` / `a9264a14b481`):
+  - **SYN-FIX (`regen`):** `DYNMOGA` `78,04 ± 1,66` (NF1 `42,91`, ARI `74,44`, Q `0,43`, `2,238 s`); `DyG-MF` `68,52 ± 1,32` (NF1 `88,27`, ARI `71,42`, Q `0,40`, `0,233 s`); `DyG-MF (μ=20%)` `74,11 ± 2,69` (`0,252 s`); `w/o TSMF` `68,55 ± 1,25` (`0,179 s`); `w/o BR` `68,52 ± 1,32` (`0,198 s`); `w/o SEU` `99,95 ± 0,11` (`0,294 s`); `MF thường` `99,33 ± 0,97` (`0,089 s`).
+  - **SYN-VAR (`regen`):** `DYNMOGA` `69,42 ± 2,00` (NF1 `21,39`, ARI `58,60`, Q `0,40`, `1,943 s`); `DyG-MF` `65,92 ± 0,55` (NF1 `51,64`, ARI `60,68`, Q `0,37`, `0,316 s`); `DyG-MF (μ=20%)` `67,83 ± 1,11` (`0,328 s`); `w/o TSMF` `65,91 ± 0,99` (`0,235 s`); `w/o BR` `65,76 ± 0,74` (`0,284 s`); `w/o SEU` `100,00 ± 0,00` (`0,621 s`); `MF thường` `99,52 ± 0,45` (`0,097 s`).
+  - **`H-R1` (ĐẠT):** `w/o SEU − DyG-MF` thắng `5/5` seed ở cả hai bộ (`+31,43` / `+34,08`).
+  - **`H-R2` (ĐẠT):** `DyG-MF − w/o BR` = `+0,00` (`0/5`) trên `SYN-FIX` và `+0,16` (`1/5`) trên `SYN-VAR`.
+  - **`H-R3` (báo cáo):** `DyG-MF − MF thường` = `-30,81` / `-33,60` (`0/5` cả hai bộ); `DyG-MF − DYNMOGA` = `-9,52` / `-3,49` (`0/5` cả hai bộ). Ngược lại `w/o SEU` vượt `DYNMOGA` `+21,91` / `+30,58` (`5/5` cả hai bộ).
+
+- **J3. Chẩn đoán Dublin 11K có trọng số (`W_t`, `415.912` lượt tiếp xúc) và nhãn `DYNMOGA` (`per_cc_fallback`, 304 CC, `0` lỗi) xác nhận dữ liệu hết tầm thường (`H-R4_CC ĐẠT`).** (`results/reproduce_pcode/dublin_diag.json`, `Data_hash = 98c263ffaa35`):
+  - Nhánh `full` `10.972 × 10.972` của `run_DYNMOEAmain.p` vượt `timeout 5 phút`; nhánh `per_cc_fallback` chạy xong trong `141,4 s` (`0` lỗi), tạo `K_total = 1.307`, `k_per_snapshot = [603, 652, 708, 745, 773]`, `active = [5166, 5760, 5820, 5846, 5590]`, `r = choose_r(ks) = 1.024 < min_landmarks = 2.583`.
+  - `Q_gold_agg = 0,8698`, `Q_gold_mean = 0,8599`, `new_share = [0,2691, 0,2471, 0,2687, 0,2231]`.
+  - `NMI(CC, DYNMOGA)` = **`84,69`** (`[85,23, 84,62, 84,29, 84,27, 85,04]`), giảm mạnh dưới ngưỡng `85,0` so với `97,57` của nhãn Louvain cũ (E11).
+
+- **J4. Kết quả Dublin 11K (`0%` nhiễu, `r = 1.024`, `β = 20, α = 0,1, μ = 16%, br = subset_c, s = 10, float32`, 3 seed `0–2`) lặp lại đúng nghịch lý SEU, BR gần bằng 0 và `w/o TSMF` nhanh hơn `DyG-MF`.** (`results/reproduce_pcode/summary.md`, `all_scores.csv`):
+  - `DYNMOGA` (1 seed, `per_cc_fallback`): NMI **`90,13`**, NF1 `35,93`, ARI `53,05`, Q `0,88`, `Step_s = 72,261 s`.
+  - `MF thường` (3 seeds): NMI **`88,52 ± 0,09`**, NF1 `26,38`, ARI `45,04`, Q `0,88`, `Step_s = 125,861 s`.
+  - `w/o SEU` (3 seeds): NMI **`87,47 ± 0,05`**, NF1 `24,50`, ARI `41,10`, Q `0,84`, `Step_s = 1787,653 s`.
+  - `Thành phần liên thông`: NMI **`84,69`**, NF1 `22,64`, ARI `35,51`, Q `0,98`.
+  - `w/o BR` (3 seeds): NMI **`75,79 ± 0,09`**, NF1 `16,51`, ARI `19,61`, Q `0,54`, `Step_s = 1214,716 s`.
+  - `DyG-MF` (3 seeds): NMI **`75,71 ± 0,06`**, NF1 `16,73`, ARI `20,21`, Q `0,53`, `Step_s = 1332,799 s`.
+  - `w/o TSMF` (3 seeds): NMI **`75,22 ± 0,04`**, NF1 `17,37`, ARI `18,39`, Q `0,57`, `Step_s = 570,878 s`.
+  - **Chênh cặp NMI (`s0, s1, s2`):** `w/o SEU − DyG-MF` = `[+11,70, +11,77, +11,79]` (TB **`+11,75`**, `3/3` seed); `DyG-MF − w/o BR` = `[-0,09, -0,10, -0,05]` (TB **`-0,08`**, `0/3` seed); `DyG-MF − w/o TSMF` = `[+0,55, +0,49, +0,43]` (TB **`+0,49`**, `1/3 ≥ 0,5`); `DyG-MF − MF thường` = `[-12,70, -12,76, -12,98]` (TB **`-12,81`**, `0/3` seed).
+  - **Diễn biến theo snapshot (`t0..t4`, TB 3 seed):** ở `t0` (cập nhật toàn bộ nút), `DyG-MF` (`88,28`) bằng `w/o SEU` (`88,28`), nhưng từ `t1` trở đi `DyG-MF` tụt dần **`88,28 → 78,39 → 73,14 → 69,54 → 69,20`** (tương tự `w/o BR` và `w/o TSMF`) khi mỗi bước có `22,3–26,9%` nút mới xuất hiện vượt ngân sách `μ = 16%`, trong khi `w/o SEU` giữ ổn định `86,86–88,28` và `MF thường` giữ `88,08–89,13`.
+  - **Tốc độ ở `r = 1.024` (`Step_s` bỏ `t0`):** `SEU` nhanh hơn `w/o SEU` **`1,34×`**, nhưng `DyG-MF` chậm hơn `w/o TSMF` **`2,33×`** và chậm hơn `MF thường` **`10,59×`**.
+  - **Giới hạn:** Dublin 11K là 1 đồ thị thực (3 seed khởi tạo mô hình, quan sát không kiểm định thống kê), chỉ chạy `0%` nhiễu với bộ siêu tham số khóa Giai đoạn 1 (chưa tune lại); `DYNMOGA` dùng nhánh `per_cc_fallback` (đặc quyền khai thác 304 thành phần liên thông rời nhau khi tạo nhãn và chạy baseline).
