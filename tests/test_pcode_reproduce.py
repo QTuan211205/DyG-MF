@@ -2,6 +2,7 @@ import json
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from reproduction.dataset import generate_syn_fix, generate_syn_var
 from reproduction.runlog import data_hash
@@ -89,3 +90,84 @@ def test_score_all_computes_verdicts_on_mock_outputs(tmp_path):
     assert status["H-R5"] == "PASS"
     assert "H-R3_standard_mf" in status and "H-R3_dynmoga" in status
     assert (tmp_path / "out" / "summary.md").exists()
+
+
+def test_pick_value_tie_rules():
+    means = {(8,): 0.700, (16,): 0.703, (32,): 0.704}
+    assert rpr.pick_value(means, (32,), smallest=True) == (32,)
+    assert rpr.pick_value({**means, (32,): 0.60}, (32,), smallest=True) == (8,)
+    assert rpr.pick_value({**means, (32,): 0.60}, (32,)) == (16,)
+    assert rpr.pick_value({(0.16,): 0.70, (0.20,): 0.705}, (0.16,)) == (0.16,)
+    assert rpr.pick_value({(0.16,): 0.70, (0.20,): 0.7051}, (0.16,)) == (0.20,)
+
+
+def test_tune_syn_reports_r64_but_never_selects_it(tmp_path, monkeypatch):
+    def fake_scores(seeds):
+        graphs, truth = [np.ones((4, 4))], [np.arange(4)]
+        return {("SYN-FIX", 100): (graphs, truth), ("SYN-VAR", 100): (graphs, truth)}
+
+    class FakeModel:
+        def __init__(self, r, **_):
+            self.r = r
+
+        def fit_predict(self, graphs, ks):
+            good = self.r == 64
+            return {"labels": [np.arange(4) if good else np.array([0, 0, 1, 1])]}
+
+    monkeypatch.setattr(rpr, "_tune_graphs", fake_scores)
+    monkeypatch.setattr(rpr, "DyGMF", FakeModel)
+    config = rpr.tune_syn(tmp_path, seeds=(100,))
+    table = pd.read_csv(tmp_path / "syn_tuning.csv")
+    reference = table[table["r"] == 64]
+    assert config == rpr.PHASE2_START
+    assert set(reference["Dataset"]) == {"SYN-VAR"} and not reference["Selectable"].any()
+    assert json.loads((tmp_path / "config_syn_regen.json").read_text(encoding="utf-8")) == config
+
+
+def test_landmark_cache_separates_lam(tmp_path):
+    lbl_path = _make_tiny_dublin(tmp_path / "dub", n=40, k=4)
+    graphs, _ = rpr.load_dublin_weighted(tmp_path / "dub", lbl_path)
+    shared = rpr.SharedPreparation()
+    for lam in (0.0, 0.5):
+        with shared.patched(graphs, 0):
+            rpr.DyGMF(r=8, lam=lam, n_iter=1, dtype=np.float32).fit_predict(graphs, [4, 4])
+        assert shared.cost(0, lam, 1) > 0
+    assert {key for key in shared.marks} == {("marks", 0, lam, t) for lam in (0.0, 0.5) for t in (0, 1)}
+
+
+def test_run_dublin_override_zero_and_tag(tmp_path):
+    lbl_path = _make_tiny_dublin(tmp_path / "dub", n=40, k=4)
+    out = tmp_path / "out"
+    for tag, lam in (("lam0", 0.0), ("lam05", 0.5)):
+        rpr.run_dublin(tmp_path / "dub", lbl_path, out, ["DyG-MF"], [0], r_override=8, overrides={"lam": lam, "n_iter": 2, "n_subsets": 2}, tag=tag)
+        table = pd.read_csv(out / f"dublin_scores_{tag}.csv")
+        assert set(table["lam"]) == {lam} and set(table["Tag"]) == {tag}
+        assert (out / f"pred_dublin_full_{tag}_s0.csv").exists()
+
+
+def test_score_phase2_verdicts_and_best_tag(tmp_path):
+    syn_dir, dub_dir = tmp_path / "syn", tmp_path / "dub"
+    syn_dir.mkdir()
+    dub_dir.mkdir()
+
+    def row(dataset, method, seed, nmi, **extra):
+        return {"Dataset": dataset, "Method": method, "Seed": seed, "Snapshot": 1, "NMI": nmi, "NF1": nmi, "ARI": nmi, "Modularity": 0.5, "Time_s": 1.0, **extra}
+
+    config = {**rpr.PHASE2_START, "dynamic_frac": 0.20}
+    (syn_dir / "config_syn_regen.json").write_text(json.dumps(config), encoding="utf-8")
+    pd.DataFrame([row(d, m, s, nmi) for d in ("SYN-FIX", "SYN-VAR") for s in range(5)
+                  for m, nmi in (("w/o SEU", 0.99), ("DyG-MF (mu=16%)", 0.95), ("DyG-MF (mu=20%)", 0.80))]).to_csv(syn_dir / "syn_scores.csv", index=False)
+    pd.DataFrame([row("Dublin 11K", m, 0, nmi) for m, nmi in (("DyG-MF", 0.757), ("w/o SEU", 0.875))]).to_csv(tmp_path / "old.csv", index=False)
+    tags = {"r773": 0.75, "r1536": 0.76, "lam0": 0.757, "lam05": 0.757, "beta01": 0.757, "beta100": 0.757, "brsubset": 0.757, "mu20": 0.77, "mu30": 0.80, "mu40": 0.84}
+    for tag, nmi in tags.items():
+        pd.DataFrame([row("Dublin 11K", "DyG-MF", 0, nmi, Tag=tag)]).to_csv(dub_dir / f"dublin_scores_{tag}.csv", index=False)
+    pd.DataFrame([row("Dublin 11K", "w/o SEU", 0, 0.9, Tag="alpha0")]).to_csv(dub_dir / "dublin_scores_alpha0.csv", index=False)
+    verdicts = rpr.score_phase2(syn_dir, dub_dir, tmp_path / "old.csv", tmp_path / "out")
+    assert dict(zip(verdicts["Hypothesis"], verdicts["Status"])) == {"H-P2-1": "PASS", "H-P2-2": "PASS", "H-P2-3": "PASS"}
+    assert "`mu40`" in (tmp_path / "out" / "summary.md").read_text(encoding="utf-8")
+
+
+def test_dublin_override_without_tag_is_rejected(monkeypatch, tmp_path):
+    monkeypatch.setattr("sys.argv", ["run", "--dublin", "--out", str(tmp_path), "--lam", "0"])
+    with pytest.raises(SystemExit):
+        rpr.main()

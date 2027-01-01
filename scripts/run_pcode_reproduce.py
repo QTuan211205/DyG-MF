@@ -15,6 +15,7 @@ from scipy.sparse.csgraph import connected_components
 from sklearn.cluster import KMeans
 
 from reproduction import dygmf, landmarks
+from reproduction.dataset import generate_syn_fix, generate_syn_var
 from reproduction.dygmf import DyGMF
 from reproduction.metrics import compute_modularity, evaluate_clustering
 from reproduction.models import StandardMF, compute_ppmi
@@ -45,6 +46,29 @@ SLUGS = {
     "MF thuong": "standard_mf",
     "DYNMOGA": "dynmoga",
 }
+PHASE2_SYN = {
+    "DyG-MF (mu=16%)": ("full_mu16", {"dynamic_frac": 0.16}),
+    "DyG-MF (mu=20%)": ("full_mu20", {"dynamic_frac": 0.20}),
+    "w/o TSMF": ("no_tsmf", {"variant": "no_tsmf"}),
+    "w/o BR": ("no_br", {"variant": "no_br"}),
+    "w/o SEU": ("no_seu", {"variant": "no_seu"}),
+    "MF thuong": ("standard_mf", None),
+    "DyG-MF (mu=25%)": ("full_mu25", {"dynamic_frac": 0.25}),
+    "DyG-MF (mu=30%)": ("full_mu30", {"dynamic_frac": 0.30}),
+    "DyG-MF (mu=40%)": ("full_mu40", {"dynamic_frac": 0.40}),
+    "DyG-MF (mu=50%)": ("full_mu50", {"dynamic_frac": 0.50}),
+}
+PHASE2_START = {"r": 32, "beta": 20.0, "alpha": 0.1, "dynamic_frac": 0.16, "br": "subset_c", "lam": 0.2}
+TUNE_SEEDS = (100, 101, 102)
+TIE = 0.005
+BR_GRID = [(b, "subset_c") for b in (0.0, 0.1, 1.0, 5.0, 20.0, 100.0)] + [(20.0, "subset"), (20.0, "full")]
+TUNE_STEPS = [
+    ("S1", ("r",), [(8,), (16,), (32,)], "full"),
+    ("S2", ("beta", "br"), BR_GRID, "full"),
+    ("S3", ("lam",), [(0.0,), (0.2,), (0.5,), (0.8,)], "full"),
+    ("S4", ("dynamic_frac",), [(0.16,), (0.20,)], "full"),
+    ("S5", ("alpha",), [(0.0,), (0.01,), (0.1,), (1.0,), (10.0,)], "no_seu"),
+]
 DUBLIN_BASE = dict(beta=20.0, alpha=0.1, dynamic_frac=0.16, n_subsets=10, br="subset_c", dtype=np.float32)
 
 
@@ -91,7 +115,7 @@ class SharedPreparation:
             half = round(0.5 * len(active))
             marks, part = self._once(
                 self.marks,
-                ("marks", seed, t),
+                ("marks", seed, lam, t),
                 lambda: select(M, M_prev, k, half, lam, model_seed, active),
             )
             if count == half:
@@ -106,8 +130,8 @@ class SharedPreparation:
         finally:
             dygmf.compute_ppmi, dygmf.select_landmarks, landmarks.KMeans = original
 
-    def cost(self, seed, t):
-        return self.seconds[("ppmi", t)] + self.seconds[("marks", seed, t)]
+    def cost(self, seed, lam, t):
+        return self.seconds[("ppmi", t)] + self.seconds[("marks", seed, lam, t)]
 
 
 def load_syn_exported(syn_dir, prefix, seed, dtype=np.float64):
@@ -247,17 +271,66 @@ def diagnose_dublin(data_dir, labels_csv, out_path, landmark_frac=0.5):
     return info
 
 
-def run_syn(data_dir, out_dir, seeds=(0, 1, 2, 3, 4), methods=None, config_path=None):
+def pick_value(means, default, smallest=False, margin=TIE):
+    best = max(means.values())
+    band = [v for v, score in means.items() if score >= best - margin - 1e-12]
+    if default in band:
+        return default
+    return min(band) if smallest else max(band, key=means.get)
+
+
+def _tune_graphs(seeds):
+    sets = {}
+    for seed in seeds:
+        sets["SYN-FIX", seed] = generate_syn_fix(seed, level="newman", n=128, T=10, edges="regen")
+        sets["SYN-VAR", seed] = generate_syn_var(seed, n=256, level="newman", edges="regen")
+    return sets
+
+
+def tune_syn(out_dir, seeds=TUNE_SEEDS, steps=TUNE_STEPS, reference_r=64):
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    sets, config, rows = _tune_graphs(seeds), dict(PHASE2_START), []
+
+    def measure(step, change, variant, datasets, selectable=True):
+        params, scores = {**config, **change}, []
+        for (name, seed), (graphs, truth) in sets.items():
+            if name not in datasets:
+                continue
+            start = time.perf_counter()
+            labels = DyGMF(**params, n_subsets=1, dtype=np.float64, seed=seed, variant=variant).fit_predict(
+                graphs, [len(np.unique(y)) for y in truth])["labels"]
+            seconds = time.perf_counter() - start
+            metrics = pd.DataFrame([evaluate_clustering(y, p) for y, p in zip(truth, labels)]).mean()
+            scores.append(metrics["NMI"])
+            rows.append({"Step": step, "Dataset": name, "Seed": seed, "Variant": variant, "Selectable": selectable, **params,
+                         "NMI": metrics["NMI"], "NF1": metrics["NF1"], "ARI": metrics["ARI"], "Time_s": seconds})
+        pd.DataFrame(rows).to_csv(out_dir / "syn_tuning.csv", index=False)
+        print(f"{step} {variant} {change} {'+'.join(datasets)}: NMI {100 * np.mean(scores):.2f}", flush=True)
+        return float(np.mean(scores))
+
+    for step, names, grid, variant in steps:
+        means = {value: measure(step, dict(zip(names, value)), variant, ("SYN-FIX", "SYN-VAR")) for value in grid}
+        if step == "S1" and reference_r:
+            measure(step, {"r": reference_r}, variant, ("SYN-VAR",), selectable=False)
+        chosen = pick_value(means, tuple(config[n] for n in names), smallest=step == "S1")
+        config.update(zip(names, chosen))
+        print(f"[KHOA] {step}: {dict(zip(names, chosen))}", flush=True)
+    (out_dir / "config_syn_regen.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return config
+
+
+def run_syn(data_dir, out_dir, seeds=(0, 1, 2, 3, 4), methods=None, config_path=None, table=None):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     cfg_file = Path(config_path) if config_path else ROOT / "results" / "config.json"
     locked = json.loads(cfg_file.read_text(encoding="utf-8"))
-    chosen = [m for m in SYN_METHODS if not methods or m in methods]
+    table = table or {m: (SLUGS[m], spec) for m, spec in SYN_METHODS.items()}
+    chosen = [m for m in table if not methods or m in methods]
     rows = []
     for prefix, dname in (("syn_fix", "SYN-FIX"), ("syn_var", "SYN-VAR")):
         for method in chosen:
-            spec = SYN_METHODS[method]
-            slug = SLUGS[method]
+            slug, spec = table[method]
             for seed in seeds:
                 graphs, truth = load_syn_exported(data_dir, prefix, seed, dtype=np.float64)
                 ks = [int(len(np.unique(y[y >= 0]))) for y in truth]
@@ -286,19 +359,21 @@ def run_syn(data_dir, out_dir, seeds=(0, 1, 2, 3, 4), methods=None, config_path=
     return pd.DataFrame(rows)
 
 
-def run_dublin(data_dir, labels_csv, out_dir, methods, seeds, r_override=None):
+def run_dublin(data_dir, labels_csv, out_dir, methods, seeds, r_override=None, overrides=None, tag=None):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     graphs, truth = load_dublin_weighted(data_dir, labels_csv)
     ks = [int(len(np.unique(y[y >= 0]))) for y in truth]
     r_val = int(r_override) if r_override is not None else int(choose_r(ks))
-    params = {**DUBLIN_BASE, "r": r_val}
+    params = {**DUBLIN_BASE, "r": r_val, **(overrides or {})}
+    suffix = f"_{tag}" if tag else ""
     shared = SharedPreparation()
     rows = []
     for seed in seeds:
         for method in methods:
             spec = DUBLIN_METHODS[method]
-            slug = SLUGS[method]
+            slug = SLUGS[method] + suffix
+            settings = {}
             start, state, prepared = time.perf_counter(), [0], []
             original = dygmf.read_clusters
 
@@ -307,7 +382,7 @@ def run_dublin(data_dir, labels_csv, out_dir, methods, seeds, r_override=None):
                 prepared.append(shared.computed)
                 y_t = truth[t]
                 nmi = evaluate_clustering(y_t[y_t >= 0], labels)["NMI"]
-                print(f"Dublin11K {method} s{seed} t{t + 1}: NMI {100 * nmi:.2f} | {time.perf_counter() - start:.1f}s", flush=True)
+                print(f"Dublin11K {method}{suffix} s{seed} t{t + 1}: NMI {100 * nmi:.2f} | {time.perf_counter() - start:.1f}s", flush=True)
                 state[0] += 1
                 return labels
 
@@ -316,14 +391,17 @@ def run_dublin(data_dir, labels_csv, out_dir, methods, seeds, r_override=None):
                 result = StandardMF(seed=seed, dtype=np.float32).fit_predict(graphs, ks)
                 step_times = result["times"]
             else:
+                model = DyGMF(**{**params, "seed": seed, **spec})
+                if tag:
+                    settings = {"Tag": tag, "beta": model.beta, "br": model.br, "lam": model.lam, "mu": model.dynamic_frac, "alpha": model.alpha}
                 dygmf.read_clusters = logged
                 try:
                     with shared.patched(graphs, seed):
-                        result = DyGMF(**{**params, "seed": seed, **spec}).fit_predict(graphs, ks)
+                        result = model.fit_predict(graphs, ks)
                 finally:
                     dygmf.read_clusters = original
                 spent = np.diff([before, *prepared])
-                step_times = [tot - extra + shared.cost(seed, t) for t, (tot, extra) in enumerate(zip(result["times"], spent))]
+                step_times = [tot - extra + shared.cost(seed, model.lam, t) for t, (tot, extra) in enumerate(zip(result["times"], spent))]
 
             pred_list = result["labels"]
             _write_pred_csv(out_dir / f"pred_dublin_{slug}_s{seed}.csv", pred_list)
@@ -335,10 +413,11 @@ def run_dublin(data_dir, labels_csv, out_dir, methods, seeds, r_override=None):
                     "Seed": int(seed),
                     "Snapshot": int(t),
                     "r": r_val if spec is not None else np.nan,
+                    **settings,
                     **sc,
                 })
             pd.DataFrame(rows).to_csv(out_dir / f"dublin_{slug}_s{seed}_scores.csv", index=False)
-            pd.DataFrame(rows).to_csv(out_dir / "dublin_scores.csv", index=False)
+            pd.DataFrame(rows).to_csv(out_dir / f"dublin_scores{suffix}.csv", index=False)
     return pd.DataFrame(rows)
 
 
@@ -499,6 +578,68 @@ def score_all(syn_data, dublin_data, dublin_labels, python_dir, matlab_dir, out_
     return scores_df, vdf
 
 
+def best_dublin_tag(table, seed=0):
+    runs = table[(table["Method"] == "DyG-MF") & (table["Seed"] == seed)]
+    return runs.groupby("Tag")["NMI"].mean().idxmax()
+
+
+def score_phase2(syn_dir, dublin_dir, phase1_scores, out_dir):
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    old = pd.read_csv(phase1_scores)
+    verdicts, lines = [], ["# Giai doan 2: tune SYN regen va do nhay Dublin 11K", ""]
+    metrics = ["NMI", "NF1", "ARI"]
+
+    def summary(table, keys):
+        by_seed = table.groupby([*keys, "Seed"])[[*metrics, "Modularity"]].mean()
+        by_seed[metrics] *= 100
+        mean = by_seed.groupby(level=list(range(len(keys)))).mean().round(2)
+        mean["Step_s"] = table[table["Snapshot"] > 0].groupby(keys)["Time_s"].mean().round(3)
+        return mean
+
+    if syn_dir:
+        syn = pd.read_csv(Path(syn_dir) / "syn_scores.csv")
+        config = json.loads((Path(syn_dir) / "config_syn_regen.json").read_text(encoding="utf-8"))
+        main_method = f"DyG-MF (mu={round(100 * config['dynamic_frac'])}%)"
+        syn.to_csv(out_dir / "syn_scores.csv", index=False)
+        lines += [f"Cau hinh SYN da khoa: `{json.dumps(config)}`", ""]
+        ok, parts = True, []
+        for name in ("SYN-FIX", "SYN-VAR"):
+            lines += [f"## {name}", "", summary(syn[syn["Dataset"] == name], ["Method"]).to_markdown(), ""]
+            seeds, diffs, wins, _ = _pair_wins(syn, name, "w/o SEU", main_method, 10.0)
+            ok = ok and wins >= 4 and len(seeds) >= 5
+            parts.append(f"{name} w/o SEU-{main_method} {wins}/{len(seeds)} mean={np.mean(diffs):+.2f}")
+        verdicts.append(("H-P2-1", "PASS" if ok else "FAIL", "; ".join(parts)))
+
+    if dublin_dir:
+        runs = pd.concat([pd.read_csv(f) for f in sorted(Path(dublin_dir).glob("dublin_scores_*.csv"))], ignore_index=True)
+        runs.to_csv(out_dir / "dublin_scores.csv", index=False)
+        means = runs.groupby(["Method", "Tag", "Seed"])["NMI"].mean() * 100
+        ref = old[old["Dataset"] == "Dublin 11K"].groupby(["Method", "Seed"])["NMI"].mean() * 100
+        table = summary(runs, ["Method", "Tag", "Seed"])
+        table["Delta_GD1"] = [round(float(means[key] - ref[key[0], key[2]]), 2) for key in table.index]
+        lines += ["## Dublin 11K (Delta_GD1: so voi Giai doan 1 cung method, cung seed)", "", table.to_markdown(), ""]
+        first = means.xs(0, level="Seed")
+        full = first.loc["DyG-MF"]
+        base, no_seu = ref["DyG-MF", 0], ref["w/o SEU", 0]
+        lines += [f"Cau hinh DyG-MF tot nhat o seed 0: `{best_dublin_tag(runs)}`", ""]
+        wide = [tag for tag in ("mu30", "mu40") if tag in full.index]
+        if len(wide) == 2:
+            top = full[wide].max()
+            verdicts.append(("H-P2-2", "PASS" if top - base >= 3.0 and top < no_seu else "FAIL",
+                             f"max(mu30, mu40)={top:.2f}, GD1={base:.2f}, w/o SEU={no_seu:.2f}"))
+        others = full[[tag for tag in full.index if not tag.startswith("mu")]] - base
+        if len(others) == 7:
+            verdicts.append(("H-P2-3", "PASS" if (others.abs() < 1.5).all() else "FAIL",
+                             "; ".join(f"{tag} {diff:+.2f}" for tag, diff in others.items())))
+
+    vdf = pd.DataFrame(verdicts, columns=["Hypothesis", "Status", "Detail"])
+    vdf.to_csv(out_dir / "verdicts.csv", index=False)
+    lines += ["## Gia thuyet", "", vdf.to_markdown(index=False), ""]
+    (out_dir / "summary.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    return vdf
+
+
 def main():
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -506,6 +647,8 @@ def main():
     mode.add_argument("--syn", action="store_true")
     mode.add_argument("--dublin", action="store_true")
     mode.add_argument("--score-all", action="store_true")
+    mode.add_argument("--syn-tune", action="store_true")
+    mode.add_argument("--score-phase2", action="store_true")
     parser.add_argument("--data")
     parser.add_argument("--labels")
     parser.add_argument("--syn-data")
@@ -518,6 +661,13 @@ def main():
     parser.add_argument("--methods", nargs="+")
     parser.add_argument("--r", type=int)
     parser.add_argument("--config")
+    parser.add_argument("--beta", type=float)
+    parser.add_argument("--br", choices=("subset", "subset_c", "full"))
+    parser.add_argument("--lam", type=float)
+    parser.add_argument("--dynamic-frac", type=float)
+    parser.add_argument("--alpha", type=float)
+    parser.add_argument("--tag")
+    parser.add_argument("--phase1-scores", default=str(ROOT / "results" / "reproduce_pcode" / "all_scores.csv"))
     args = parser.parse_args()
 
     if args.diagnose_dublin:
@@ -527,7 +677,15 @@ def main():
         run_syn(args.data, args.out, seeds=args.seeds or (0, 1, 2, 3, 4), methods=args.methods, config_path=args.config)
     elif args.dublin:
         chosen = args.methods or list(DUBLIN_METHODS)
-        run_dublin(args.data, args.labels, args.out, chosen, args.seeds or [0, 1, 2], r_override=args.r)
+        overrides = {name: getattr(args, name) for name in ("beta", "br", "lam", "dynamic_frac", "alpha") if getattr(args, name) is not None}
+        if overrides and not args.tag:
+            parser.error("can --tag khi doi tham so")
+        run_dublin(args.data, args.labels, args.out, chosen, args.seeds or [0, 1, 2], r_override=args.r, overrides=overrides, tag=args.tag)
+    elif args.syn_tune:
+        tune_syn(args.out)
+        run_syn(args.data, args.out, config_path=Path(args.out) / "config_syn_regen.json", table=PHASE2_SYN)
+    elif args.score_phase2:
+        score_phase2(args.syn_data, args.dublin_data, args.phase1_scores, args.out)
     elif args.score_all:
         score_all(args.syn_data, args.dublin_data, args.dublin_labels, args.python_dir, args.matlab_dir, args.out)
 
